@@ -1,0 +1,115 @@
+# The Critical Text Bible with Integrated and Footnoted Variants
+
+A study edition of the New Testament. The main text follows a critical-text base from the Berean Standard Bible (BSB). The BSB footnotes are retained, and verses missing from the BSB verse numbering are restored in dark-gray double brackets.
+
+This is an independent edition. It is not the official BSB, and it is not a new translation or a new Greek text.
+
+**Read or download:** <https://stevenfarless.github.io/critical-text-bible/>  
+**Direct PDF:** <https://stevenfarless.github.io/critical-text-bible/new-testament-proof.pdf>
+
+## What this edition is
+
+- **Main text:** the critical-text base of the BSB. The one wording change from the BSB main text is Philippians 4:13. The main line follows the critical reading cited in the BSB footnote (“in the One who gives me strength”), and the footnote records the Majority Text and Textus Receptus reading (“in Christ who gives me strength”).
+- **Notes:** the BSB footnotes are retained, except where a note is adjusted for Philippians 4:13 or a restored verse. They are the BSB’s selected notes, not a complete textual apparatus. Notes on restored verses are added by this edition.
+- **Restored verses:** sixteen single verses and Romans 14:24–26 (nineteen verses in all) are restored in dark-gray double brackets. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage.
+- **Navigation:** the contents links to the New Testament, each book, and each chapter. The PDF has bookmarks. Each footnote marker links to its note, and each note number links back to the verse.
+- **Introduction:** the two-page “About This Edition” section (PDF pages 2–3) explains the project, the source labels, and how to compare the readings.
+
+### Textual traditions in this edition
+
+- **Critical text:** a modern reconstruction of the Greek New Testament from the earliest available manuscripts. The BSB New Testament follows this base. Modern critical editions cited in notes include Nestle-Aland (NA), the SBL Greek New Testament (SBL), Editio Critica Maior (ECM), Eberhard Nestle (NE), and Westcott and Hort (WH).
+- **Majority Text:** also called the Byzantine text. It is the Greek reading found in most surviving New Testament manuscripts. The BSB marks these readings **BYZ**. The **Majority Standard Bible (MSB)**, also called the **Majority Bible** (<https://majoritybible.com/>), is a public-domain English New Testament translated from the Robinson-Pierpont Byzantine Majority Text. It is a useful comparison for BYZ notes, but it is not the starting text or main text of this edition.
+- **Textus Receptus (TR):** the printed Greek New Testament behind the **King James Version (KJV)**. The BSB source key defines TR as Scrivener’s and Stephanus’s editions. Readers can compare TR notes with the KJV. The Majority Text and the Textus Receptus are close, but not identical. Neither the Majority Bible nor the KJV is the main text of this edition.
+
+The MSB files under `usfm/nt/msb/` are kept for reference and comparison. The printed New Testament proof does not set the MSB or the KJV as a parallel text.
+
+## Published proof
+
+The current New Testament proof is a 623-page PDF. It contains a title page, the two-page introduction, linked contents, a testament page, and all 27 New Testament books. The standalone proofs are for layout and typography review.
+
+GitHub Pages publishes the site from the `main` branch, `/docs` folder:
+
+- `docs/index.html` — landing page with a download button and embedded PDF viewer
+- `docs/new-testament-proof.pdf` — published copy of the current proof
+- `docs/.nojekyll` — tells GitHub Pages to serve the files as they are
+
+The landing page is at <https://stevenfarless.github.io/critical-text-bible/>.
+
+## Layout and typography
+
+- Trim size: 5.5 × 8.5 in (140 × 216 mm)
+- Margins: inside 19 mm, outside 21 mm, top 18 mm, bottom 17 mm; measure 100 mm
+- Body text: 10 pt on 13 pt, justified
+- Inks: black and deep red `#A6192E`
+- Missing-verse text: dark gray `#333333`, inside double brackets
+- Proof PDFs use a Treveris-inspired layout; “Treveris-style” in proof filenames and PDF metadata is a design label, not the edition name.
+
+## Repository layout
+
+```text
+build_nt.py                     full New Testament builder and link merger
+build.py                        Philippians and Psalm 1 proof builder
+build_full.py                   full 150-Psalms proof builder
+build/make_variant_previews.py  optional variant-preview showcase builder
+src/usfm.py                     small USFM parser
+src/generate.py                 USFM to Typst content generator
+src/treveris.typ                page, type, heading, footnote, and drop-cap styles
+src/droplet/                    vendored drop-cap layout code (MIT; see LICENSE)
+usfm/nt/bsb/                    27 Berean Standard Bible New Testament USFM books
+usfm/nt/msb/                    27 Majority Standard Bible New Testament books (reference)
+usfm/PHP.usfm                   Philippians proof source
+usfm/PSA.usfm                   Psalms proof source
+fonts/                          fonts used by the Typst build
+docs/                           GitHub Pages landing page and published PDF
+new-testament-proof.pdf         full New Testament proof
+philippians-treveris-proof.pdf  Philippians layout proof
+psalm1-proof.pdf                Psalm 1 and Psalm 3 feature proof
+psalms-full-proof.pdf           full Psalms layout proof
+```
+
+`bin/`, `build/`, `preview/`, and Python cache files are ignored by git. `build/` holds generated intermediate files plus the tracked helper script `build/make_variant_previews.py`. `preview/` holds generated PNG and PDF previews. `bin/` holds the local Typst binary needed by the build scripts.
+
+## Building
+
+### Requirements
+
+- Python 3.10 or newer (the current proof was built with Python 3.12)
+- PyMuPDF (`pip install pymupdf`), imported in the scripts as `fitz`. It is required by `build_nt.py` and the optional variant previews.
+- Typst 0.15.1 CLI at `bin/typst`. The build scripts call `./bin/typst` directly. Download the release for your platform from <https://github.com/typst/typst/releases/tag/v0.15.1>, create `bin/`, and save the executable there as `bin/typst`. `bin/` is ignored by git, so this step is needed after cloning. On Linux or macOS, run `chmod +x bin/typst`.
+- The font files in `fonts/` (tracked in the repository). No system fonts are required.
+
+### Commands
+
+```bash
+# Full New Testament proof: writes new-testament-proof.pdf and docs/new-testament-proof.pdf
+python3 build_nt.py
+
+# Philippians and Psalm 1 proofs
+python3 build.py
+python3 build.py --preview        # also render PNG pages into preview/
+
+# Full Psalms proof
+python3 build_full.py
+python3 build_full.py --preview   # also render PNG pages into preview/psalms-full/
+
+# Optional showcase pages for variant notes and bracketed verses
+mkdir -p build/bsb
+cp usfm/nt/bsb/*.usfm build/bsb/
+python3 build/make_variant_previews.py
+```
+
+`build_nt.py` applies the edition’s transforms to the BSB USFM files one book at a time, compiles the front matter and each book with Typst, merges the PDFs with PyMuPDF, replaces placeholder contents links with internal links, and adds the PDF outline. It then copies the finished PDF to `docs/` for GitHub Pages.
+
+### Updating the published site
+
+1. Run `python3 build_nt.py`.
+2. Commit the changed `new-testament-proof.pdf` and `docs/new-testament-proof.pdf`. Commit `docs/index.html` and source changes if they changed.
+3. Push to `main`. GitHub Pages rebuilds from `/docs` automatically.
+
+## Source attribution
+
+Source text: The Holy Bible, Berean Standard Bible, BSB, produced in cooperation with Bible Hub, Discovery Bible, OpenBible.com, and the Berean Bible Translation Committee. The BSB text was dedicated to the public domain on April 30, 2023 (CC0 1.0).
+
+This is an independent edition, not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition.
+
+The Majority Standard Bible (MSB) and the King James Version (KJV) are mentioned for comparison only. The vendored code under `src/droplet/` is licensed under the MIT License; see `src/droplet/LICENSE`.
