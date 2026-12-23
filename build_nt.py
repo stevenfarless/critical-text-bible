@@ -51,9 +51,28 @@ MISSING_SINGLE = {
     ("JHN", 5, 4): r"For from time to time an angel descended into the pool and stirred the water. As soon as it was stirred, the first to enter \add the pool\add* would be healed of his disease.",
     ("ACT", 8, 37): r"And Philip said, “If you believe with all your heart, you may be baptized.” The eunuch replied, “I believe that Jesus Christ is the Son of God.”",
     ("ACT", 15, 34): r"Silas, however, decided to remain there.",
-    ("ACT", 24, 7): r"But Lysias the commander came with great force and took him out of our hands, ordering his accusers to come before you.",
-    ("ACT", 28, 29): r"Then when he had said this, the Jews went away, disputing sharply among themselves.",
+    ("ACT", 24, 7): r"But Lysias the commander came with great force and took him out of our hands.",
+    ("ACT", 28, 29): r"When he had said this, the Jews went away, disputing sharply among themselves.",
     ("ROM", 16, 24): r"\add May\add* the grace of our Lord Jesus Christ \add be\add* with you all. Amen.",
+}
+
+MISSING_NOTES = {
+    ("MAT", 17, 21): r"BYZ and TR include verse 21; the earliest manuscripts do not include it. See \ref Mark 9:29|MRK 9:29\ref*.",
+    ("MAT", 18, 11): r"BYZ and TR include verse 11; the earliest manuscripts do not include it. See \ref Luke 19:10|LUK 19:10\ref*.",
+    ("MAT", 23, 14): r"BYZ and TR include verse 14; the earliest manuscripts do not include it. See \ref Mark 12:40|MRK 12:40\ref* and \ref Luke 20:47|LUK 20:47\ref*.",
+    ("MRK", 7, 16): r"BYZ and TR include verse 16; the earliest manuscripts do not include it.",
+    ("MRK", 9, 44): r"BYZ and TR include verse 44; the earliest manuscripts do not include it. See verse 48 and \ref Isaiah 66:24|ISA 66:24\ref*.",
+    ("MRK", 9, 46): r"BYZ and TR include verse 46; the earliest manuscripts do not include it. See verse 48 and \ref Isaiah 66:24|ISA 66:24\ref*.",
+    ("MRK", 11, 26): r"BYZ and TR include verse 26; the earliest manuscripts do not include it. See \ref Matthew 6:15|MAT 6:15\ref*.",
+    ("MRK", 15, 28): r"BYZ and TR include verse 28; the earliest manuscripts do not include it. See \ref Isaiah 53:12|ISA 53:12\ref* and \ref Luke 22:37|LUK 22:37\ref*.",
+    ("LUK", 17, 36): r"TR includes verse 36; the earliest manuscripts do not include it. See \ref Matthew 24:40|MAT 24:40\ref*.",
+    ("LUK", 23, 17): r"BYZ and TR include verse 17; the earliest manuscripts do not include it. See \ref Matthew 27:15|MAT 27:15\ref* and \ref Mark 15:6|MRK 15:6\ref*.",
+    ("JHN", 5, 4): r"NE, BYZ, and TR include verse 4; the earliest manuscripts do not include it.",
+    ("ACT", 8, 37): r"TR includes verse 37; the earliest manuscripts do not include it.",
+    ("ACT", 15, 34): r"TR includes verse 34; the earliest manuscripts do not include it.",
+    ("ACT", 24, 7): r"TR includes verse 7; the earliest manuscripts do not include it.",
+    ("ACT", 28, 29): r"BYZ and TR include verse 29; the earliest manuscripts do not include it.",
+    ("ROM", 16, 24): r"SBL, BYZ, and TR include verse 24; the earliest manuscripts do not include it.",
 }
 
 ROMANS_14_DOXOLOGY = (
@@ -104,24 +123,36 @@ def transform_book(code: str, text: str) -> str:
         # bracketed verse below.
         def trim_jhn(m):
             if "awaiting the moving" in m.group(0):
-                return r"\f + \fr 5:3 \ft BYZ and TR include \fqa awaiting the moving of the waters\f*"
+                return r"\f + \fr 5:3 \ft NE, BYZ, and TR include \fqa awaiting the moving of the waters.\f*"
             return m.group(0)
 
         text = FN_RE.sub(trim_jhn, text)
 
-    if code == "PHP":
-        old = (
-            r"I can do all things through \add Christ\add* who gives me strength."
-            r"\f + \fr 4:13 \ft NA, SBL, NE, and WH \fqa in the One who gives me strength. "
-            r"\ft BYZ and TR \fqa in Christ who gives me strength.\f*"
+    if code == "ACT":
+        # The BSB note at Acts 24:6 groups the TR additions for verses 6, 7,
+        # and 8. Keep the notes for verses 6 and 8; verse 7 is restored in
+        # brackets below.
+        old_act24 = (
+            r"\f + \fr 24:6 \ft TR includes \fqa and we would have judged him according to our law. "
+            r"\fv 7\fv*But Lysias the commander came with great force and took him out of our hands, "
+            r"\fv 8\fv*ordering his accusers to come before you.\f*"
         )
-        new = (
-            r"I can do all things in the One who gives me strength."
-            r"\f + \fr 4:13 \ft BYZ and TR \fqa in Christ who gives me strength.\f*"
+        new_act24 = (
+            r"\f + \fr 24:6 \ft TR includes \fqa and we would have judged him according to our law.\f*"
         )
-        if old not in text:
-            raise ValueError("Philippians 4:13 source text did not match")
-        text = text.replace(old, new, 1)
+        if old_act24 not in text:
+            raise ValueError("Acts 24:6 source note did not match")
+        text = text.replace(old_act24, new_act24, 1)
+        act24_end = r"about all our charges \add against\add* him.”"
+        if act24_end not in text:
+            raise ValueError("Acts 24:8 source text did not match")
+        text = text.replace(
+            act24_end,
+            act24_end
+            + r"\f + \fr 24:8 \ft TR includes before this verse: "
+            r"\fqa ordering his accusers to come before you.\f*",
+            1,
+        )
 
     for (b, ch, v), verse_text in MISSING_SINGLE.items():
         if b != code:
@@ -129,10 +160,10 @@ def transform_book(code: str, text: str) -> str:
         start, end = chapter_span(text, ch)
         body = text[start:end]
         body = remove_notes(body, lambda n, v=v: bool(re.search(rf"\\fv {v}\\fv\*", n)))
+        note = MISSING_NOTES[(b, ch, v)]
         ins = (
             f"\\v {v} \\brk {verse_text}\\brk*"
-            f"\\f + \\fr {ch}:{v} \\ft Some manuscripts include verse {v}; "
-            "the earliest manuscripts do not.\\f* "
+            f"\\f + \\fr {ch}:{v} \\ft {note}\\f* "
         )
         body = insert_missing(body, v, ins)
         body = re.sub(r"[ \t]{2,}", " ", body)
@@ -151,7 +182,8 @@ def transform_book(code: str, text: str) -> str:
             "\n\\s1 Doxology\n"
             "\\r (\\ref Jude 1:24–25|JUD 24-25\\ref*)\n"
             "\\p \\v 24 \\brk " + ROMANS_14_DOXOLOGY + "\\brk*"
-            "\\f + \\fr 14:26 \\ft Some manuscripts place Romans 16:25–27 here; "
+            "\\f + \\fr 14:26 \\ft Some manuscripts place the text of "
+            "\\ref Romans 16:25–27|ROM 16:25-27\\ref* here; "
             "the earliest manuscripts do not include them at this point.\\f*\n"
         )
         text = text[:start] + body + text[end:]
@@ -235,13 +267,13 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "This New Testament is an independent edition based on the Berean Standard Bible (BSB). The BSB is in the public domain and provides the starting text. This is not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition."
     )
     about_para(
-        "The Critical Text Bible with Integrated and Footnoted Variants is a study edition. It sets a critical-text main line beside linked variant notes. It keeps the BSB translation and its footnotes, restores missing verse numbers in dark-gray double brackets, and makes one main-text change at Philippians 4:13. It is a study and review text, not a new translation or Greek text.",
+        "The Critical Text Bible with Integrated and Footnoted Variants is a study edition. It keeps the BSB translation and its footnotes, restores missing verse numbers in dark-gray double brackets, and links variant notes to their verses. It is a study and review text, not a new translation or Greek text.",
         gap=4.2,
     )
 
     about_heading("What this project is")
     about_para(
-        "The main text follows the BSB critical-text base. The critical text is a modern reconstruction of the Greek New Testament from the earliest manuscripts. Most BSB wording is unchanged. This edition does not replace the critical text with the Majority Text or the Textus Receptus. Those readings appear in footnotes, and restored verses appear in brackets."
+        "The body text is the BSB text. The BSB New Testament follows a critical-text base: a modern reconstruction of the Greek New Testament from the earliest manuscripts. This edition does not replace the BSB text with the Majority Text or the Textus Receptus. Variant readings stay in footnotes, and restored verses appear in brackets."
     )
 
     about_heading("Critical text, Majority Text, and Textus Receptus")
@@ -258,12 +290,12 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
     )
 
     lines.append("#pagebreak()")
-    about_heading("What this edition changes", top=0)
+    about_heading("What this edition adds", top=0)
     about_para(
-        "Philippians 4:13 is the only change to the BSB main-text wording. The BSB main line reads “through Christ who gives me strength.” This edition follows the critical reading cited in the BSB footnote: “in the One who gives me strength.” The footnote records the Majority Text and Textus Receptus reading: “in Christ who gives me strength.”"
+        "No existing BSB verse is rewritten. Variant readings remain in footnotes. Philippians 4:13 shows how this works. The body keeps the BSB wording, “through Christ who gives me strength.” The BSB footnote gives the critical reading, “in the One who gives me strength,” and the Majority Text and Textus Receptus reading, “in Christ who gives me strength.”"
     )
     about_para(
-        "The BSB footnotes are retained, except where a note is adjusted for Philippians 4:13 or for a restored verse. They are the BSB’s selected notes, not a complete textual apparatus, and they do not list every Greek manuscript or every small difference. Notes on restored verses are added by this edition.",
+        "The BSB footnotes are retained, except where a note is adjusted for a restored verse. They are the BSB’s selected notes, not a complete textual apparatus, and they do not list every Greek manuscript or every small difference. Notes on restored verses are added by this edition and keep the BSB witness labels and cross-references.",
         gap=4.2,
     )
     about_para(
