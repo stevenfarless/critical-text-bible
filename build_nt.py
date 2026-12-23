@@ -169,6 +169,46 @@ def transform_book(code: str, text: str) -> str:
         body = re.sub(r"[ \t]{2,}", " ", body)
         text = text[:start] + body + text[end:]
 
+    if code == "MRK":
+        # Mark 16:9–20: the BSB prints these verses.  Set the whole block in
+        # dark-gray double brackets with one opening and one closing bracket,
+        # and add a note on the manuscripts before the section heading.
+        start, end = chapter_span(text, 16)
+        body = text[start:end]
+        head = "\n\\s1 Jesus Appears to Mary Magdalene\n"
+        idx = body.find(head)
+        if idx == -1:
+            raise ValueError("Mark 16:9 heading not found")
+        before = body[:idx]
+        tail = body[idx + len(head):]
+        out = []
+        opened = closed = False
+        for line in tail.splitlines():
+            if line.startswith("\\p "):
+                if not opened and re.search(r"\\v 9\b", line):
+                    line = "\\p \\brko" + line[3:]
+                    opened = True
+                if re.search(r"\\v 20\b", line):
+                    line = line.rstrip() + "\\brkc"
+                    closed = True
+            out.append(line)
+        if not (opened and closed):
+            raise ValueError("Mark 16:9–20 bracket boundaries not found")
+        notice = (
+            "\\tn Some of the earliest manuscripts do not include 16:9–20."
+            "\\f + \\fr 16:9 \\ft Verses 9–20 are often called the Longer Ending of Mark. "
+            "Some of the earliest manuscripts do not include them, including Codex Sinaiticus "
+            "and Codex Vaticanus; a few other early witnesses end the book at verse 8 or give "
+            "only the shorter ending (see note on verse 8). Most surviving Greek manuscripts "
+            "do include verses 9–20, and early Christian writers such as Irenaeus knew them. "
+            "Some manuscripts have the shorter ending followed by verses 9–20, and at least "
+            "one adds a paragraph after verse 14. This edition keeps the verses because they "
+            "are in the BSB and are found in most manuscripts, and sets them in double "
+            "brackets to show the manuscript difference.\\f*"
+        )
+        body = before + "\n" + notice + "\n" + head + "\n" + "\n".join(out)
+        text = text[:start] + body + text[end:]
+
     if code == "ROM":
         # Verses 24–26 are absent from Romans 14 in the BSB; insert the
         # bracketed doxology at the end of chapter 14 with its footnote.
@@ -273,7 +313,7 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
 
     about_heading("What this project is")
     about_para(
-        "The body text is the BSB text. The BSB New Testament follows a critical-text base: a modern reconstruction of the Greek New Testament from the earliest manuscripts. This edition does not replace the BSB text with the Majority Text or the Textus Receptus. Variant readings stay in footnotes, and restored verses appear in brackets."
+        "The body text is the BSB text, with restored verses in brackets. The BSB New Testament follows a critical-text base: a modern reconstruction of the Greek New Testament from the earliest manuscripts. This edition does not replace the BSB text with the Majority Text or the Textus Receptus. Variant readings stay in footnotes."
     )
 
     about_heading("Critical text, Majority Text, and Textus Receptus")
@@ -299,7 +339,7 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         gap=4.2,
     )
     about_para(
-        "Verses absent from the BSB verse numbering are restored in dark-gray double brackets. This edition restores sixteen single verses and Romans 14:24–26, nineteen verses in all. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Examples include Matthew 17:21, Mark 7:16, John 5:4, and Acts 8:37. Many of these verses are familiar from the King James Version; they are set in brackets because they are not part of the critical-text main line.",
+        "Verses absent from the BSB verse numbering are restored in dark-gray double brackets. This edition restores sixteen single verses and Romans 14:24–26, nineteen verses in all. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Many of these verses are familiar from the King James Version; they are set in brackets because they are not part of the critical-text main line. Mark 16:9–20 is in the BSB and is also set in double brackets, with a note on the manuscripts.",
         gap=4.2,
     )
 

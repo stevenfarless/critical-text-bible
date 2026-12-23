@@ -129,6 +129,10 @@ def gen_inline(tokens, chap: int | None = None):
                 out.append(f"#wj[{walk(t['inlines'])}];")
             elif kind == "bracket":
                 out.append(f"#bracketed[[[{walk(t['inlines'])}]]];")
+            elif kind == "bracket_open":
+                out.append("#bracketopen();")
+            elif kind == "bracket_close":
+                out.append("#bracketclose();")
             elif kind == "span":
                 out.append(walk(t["inlines"]))
             elif kind == "ref":
@@ -265,14 +269,19 @@ def generate_content(book: dict, *, display_title: str | None = None,
 
     # Keep very short closing sections (for example "Final Greetings") on one
     # page instead of leaving a heading and one verse at the foot of a page.
-    def contains_footnote(obj):
+    def contains_type(obj, wanted):
         if isinstance(obj, dict):
-            if obj.get("type") == "footnote":
+            if obj.get("type") == wanted:
                 return True
-            return any(contains_footnote(v) for v in obj.values())
+            return any(contains_type(v, wanted) for v in obj.values())
         if isinstance(obj, list):
-            return any(contains_footnote(v) for v in obj)
+            return any(contains_type(v, wanted) for v in obj)
         return False
+
+    def contains_footnote(obj):
+        return contains_type(obj, "footnote")
+
+    gray_active = False
 
     sticky_paras = set()
     sec_chars = 0
@@ -355,6 +364,14 @@ def generate_content(book: dict, *, display_title: str | None = None,
             lines.append(f"#refs[{body}]")
             just_after_heading = True
             prev = "refs"
+            prev_dc_only = False
+            i += 1
+
+        elif kind == "textnote":
+            body, _ = gen_inline(ev["inlines"])
+            lines.append(f"#textnote[{body}]")
+            just_after_heading = False
+            prev = "textnote"
             prev_dc_only = False
             i += 1
 
@@ -549,17 +566,24 @@ def generate_content(book: dict, *, display_title: str | None = None,
                     continue
                 pending_drop = False
 
+            opens_gray = contains_type(ev, "bracket_open")
+            closes_gray = contains_type(ev, "bracket_close")
+            if opens_gray:
+                gray_active = True
             body, used = gen_inline(ev["inlines"], pending_chap)
             pending_chap = None
             indent = "0mm" if (just_after_heading or prev in ("title", "chapter")) else "5mm"
+            gray_arg = ", gray: true" if gray_active else ""
             # Keep a lead-in paragraph with the poem that follows it, and keep
             # short sections together.
             if contains_footnote(ev):
-                lines.append(f"#fnpara(above: {above}, indent: {indent})[{body}]")
+                lines.append(f"#fnpara(above: {above}, indent: {indent}{gray_arg})[{body}]")
             else:
                 sticky = (i + 1 < len(events) and events[i + 1]["type"] == "poetry") or i in sticky_paras
                 sticky_arg = ", sticky: true" if sticky else ""
-                lines.append(f"#para(above: {above}, indent: {indent}{sticky_arg})[{body}]")
+                lines.append(f"#para(above: {above}, indent: {indent}{sticky_arg}{gray_arg})[{body}]")
+            if closes_gray:
+                gray_active = False
             just_after_heading = False
             prev = "para"
             prev_dc_only = False

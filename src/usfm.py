@@ -75,6 +75,12 @@ def parse_inlines(s: str) -> list:
             i = after + vm.end()
             continue
 
+        if marker in ("brko", "brkc"):
+            flush()
+            out.append({"type": "bracket_open" if marker == "brko" else "bracket_close"})
+            i = after
+            continue
+
         if marker in INLINE_SPANS:
             end = f"\\{marker}*"
             j = s.find(end, after)
@@ -236,6 +242,8 @@ def parse_usfm(path: str | Path, chapters: list[int] | None = None) -> dict:
             events.append({"type": "heading", "level": int(marker[-1]), "inlines": parse_inlines(rest)})
         elif marker == "r":
             events.append({"type": "refs", "inlines": parse_inlines(rest)})
+        elif marker == "tn":
+            events.append({"type": "textnote", "inlines": parse_inlines(rest)})
         else:
             raise UsfmError(f"unsupported USFM marker \\{marker} in {path.name}: {rest[:70]!r}")
 

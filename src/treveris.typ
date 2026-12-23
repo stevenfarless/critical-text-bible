@@ -304,6 +304,8 @@
 
 // Missing-verse text: double brackets in a very dark gray, still easy to read.
 #let bracketed(body) = text(fill: bracket-gray, body)
+#let bracketopen() = text(fill: bracket-gray, "[[")
+#let bracketclose() = text(fill: bracket-gray, "]]")
 
 // ---------- Title and headings ----------
 #let book-title(body) = block(above: 0pt, below: 14pt, width: 100%, sticky: true, {
@@ -386,18 +388,23 @@
 })
 
 // ---------- Prose ----------
-#let para(above: 6.5pt, indent: para-indent, sticky: false, body) = block(above: above, below: 0pt, width: 100%, sticky: sticky, {
+#let textnote(above: 7pt, body) = block(above: above, below: 0pt, width: 100%, {
+  set par(justify: false, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)
+  align(center, text(size: 9pt, fill: caption-gray, body))
+})
+
+#let para(above: 6.5pt, indent: para-indent, sticky: false, gray: false, body) = block(above: above, below: 0pt, width: 100%, sticky: sticky, {
   set par(justify: true, leading: body-leading, spacing: 0pt, first-line-indent: (amount: indent, all: true))
-  par(body)
+  if gray { par(text(fill: bracket-gray, body)) } else { par(body) }
 })
 
 // A paragraph with footnotes must not sit inside a block: Typst keeps the
 // block intact and can push the footnote alone to the next page.  A top-level
 // paragraph breaks normally and takes its closing line and note together.
-#let fnpara(above: 6.5pt, indent: para-indent, body) = {
+#let fnpara(above: 6.5pt, indent: para-indent, gray: false, body) = {
   v(above, weak: true)
   set par(justify: true, leading: body-leading, spacing: 0pt, first-line-indent: (amount: indent, all: true))
-  par(body)
+  if gray { par(text(fill: bracket-gray, body)) } else { par(body) }
 }
 
 #let dc-box = 34pt // from cap-height of line 1 to baseline of line 3, leaving air above line 4

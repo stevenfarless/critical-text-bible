@@ -1,6 +1,6 @@
 # The Critical Text Bible with Integrated and Footnoted Variants
 
-A study edition of the New Testament. The body text is the Berean Standard Bible (BSB) text. The BSB footnotes are retained, and verses missing from the BSB verse numbering are restored in dark-gray double brackets.
+A study edition of the New Testament. The body text is the Berean Standard Bible (BSB) text, with restored verses in dark-gray double brackets. The BSB footnotes are retained.
 
 This is an independent edition. It is not the official BSB, and it is not a new translation or a new Greek text.
 
@@ -9,9 +9,9 @@ This is an independent edition. It is not the official BSB, and it is not a new 
 
 ## What this edition is
 
-- **Main text:** the BSB text. Existing BSB wording is unchanged; added verses appear only in brackets. The BSB New Testament follows a critical-text base. The main text is not replaced with Majority Text or Textus Receptus readings. For example, Philippians 4:13 keeps the BSB wording (“through Christ who gives me strength”); the footnote gives the critical reading (“in the One who gives me strength”) and the Majority Text and Textus Receptus reading (“in Christ who gives me strength”).
+- **Main text:** the BSB text, with restored verses in brackets. Existing BSB wording is unchanged; added verses appear only in brackets. The BSB New Testament follows a critical-text base. The main text is not replaced with Majority Text or Textus Receptus readings. For example, Philippians 4:13 keeps the BSB wording (“through Christ who gives me strength”); the footnote gives the critical reading (“in the One who gives me strength”) and the Majority Text and Textus Receptus reading (“in Christ who gives me strength”).
 - **Notes:** the BSB footnotes are retained, except where a note is adjusted for a restored verse. They are the BSB’s selected notes, not a complete textual apparatus. Notes on restored verses are added by this edition and keep the BSB witness labels and cross-references.
-- **Restored verses:** sixteen single verses and Romans 14:24–26 (nineteen verses in all) are restored in dark-gray double brackets. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage.
+- **Restored verses:** sixteen single verses and Romans 14:24–26 (nineteen verses in all) are restored in dark-gray double brackets. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Mark 16:9–20 is in the BSB and is also set in double brackets, with a note on the manuscripts.
 - **Navigation:** the contents links to the New Testament, each book, and each chapter. The PDF has bookmarks. Each footnote marker links to its note, and each note number links back to the verse.
 - **Introduction:** the two-page “About This Edition” section (PDF pages 2–3) explains the project, the source labels, and how to compare the readings.
 
