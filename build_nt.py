@@ -187,9 +187,64 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         '  align(center, text(font: font-head, size: 19pt, fill: red, weight: "medium", tracking: 0.4pt, smallcaps("The Critical Text Bible")))',
         "  v(3mm)",
         '  align(center, text(font: font-head, size: 11.5pt, fill: ink, style: "italic")[with Integrated and Footnoted Variants])',
-        "  v(22mm)",
+        "  v(20mm)",
         '  align(center, text(font: font-head, size: 15pt, fill: red, weight: "medium", tracking: 0.5pt, smallcaps("The New Testament")))',
+        "  v(20mm)",
+        '  align(center, text(font: font-head, size: 10pt, fill: ink, style: "italic")[An enhanced edition based on the Berean Standard Bible (BSB)])',
+        "  v(2.5mm)",
+        '  align(center, text(font: font-head, size: 8.5pt, fill: caption-gray)[Critical-text base · Footnote variants · Restored verse numbers])',
         "})",
+        "#pagebreak()",
+        "#v(18mm)",
+        "#block(above: 0pt, below: 12pt, width: 100%, {",
+        "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
+        '  align(center, text(font: font-head, size: 15pt, fill: red, weight: "medium", tracking: 0.5pt, smallcaps("About This Edition")))',
+        "})",
+    ]
+    about = [
+        "This New Testament is an enhanced edition based on the Berean Standard Bible (BSB). The BSB is in the public domain and provides the starting text. This is an independent edition, not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition.",
+        "The main text follows a critical-text base. Philippians 4:13 is set to the critical reading (“in the One who gives me strength”), with the Majority Text and Textus Receptus reading in a footnote. The BSB footnotes are retained, and they record many Majority Text and Textus Receptus variants.",
+        "Verse numbers absent from the BSB are restored in dark-gray double brackets. Their wording follows the BSB footnotes or the Majority text, and each note states that the earliest manuscripts do not include the passage.",
+        "Footnote markers link to their notes, and each note number links back to the verse. The contents links to the New Testament, each book, and each chapter, and PDF bookmarks give the same navigation.",
+    ]
+    for i, para in enumerate(about):
+        if i == 1:
+            lines += [
+                "#block(above: 9pt, below: 2pt, width: 100%, {",
+                "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
+                '  text(font: font-head, size: 10.5pt, fill: red, weight: "medium", smallcaps("What this edition adds"))',
+                "})",
+            ]
+        lines += [
+            "#block(above: 0pt, below: 6.5pt, width: 100%, {",
+            "  set par(justify: true, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
+            f"  [{para}]",
+            "})",
+        ]
+    source_para = (
+        "Source text: The Holy Bible, Berean Standard Bible, BSB, produced in "
+        "cooperation with Bible Hub, Discovery Bible, OpenBible.com, and the "
+        "Berean Bible Translation Committee. The BSB text was dedicated to the "
+        "public domain on April 30, 2023 (CC0 1.0)."
+    )
+    for heading, para in [
+        ("Source attribution", source_para),
+        (None, "This edition is a study and review text. It is not a new translation."),
+    ]:
+        if heading is not None:
+            lines += [
+                "#block(above: 9pt, below: 2pt, width: 100%, {",
+                "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
+                f'  text(font: font-head, size: 10.5pt, fill: red, weight: "medium", smallcaps("{heading}"))',
+                "})",
+            ]
+        lines += [
+            "#block(above: 0pt, below: 6.5pt, width: 100%, {",
+            "  set par(justify: true, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
+            f"  [{para}]",
+            "})",
+        ]
+    lines += [
         "#pagebreak()",
         "#block(above: 6pt, below: 10pt, width: 100%, {",
         "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
