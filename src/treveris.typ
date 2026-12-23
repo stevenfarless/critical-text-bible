@@ -388,7 +388,7 @@
 })
 
 // ---------- Prose ----------
-#let textnote(above: 7pt, body) = block(above: above, below: 0pt, width: 100%, {
+#let textnote(above: 7pt, body) = block(above: above, below: 0pt, width: 100%, sticky: true, {
   set par(justify: false, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)
   align(center, text(size: 9pt, fill: caption-gray, body))
 })
@@ -460,7 +460,7 @@
   })
 }
 
-#let drop-para(letter, above: 3pt, body) = context {
+#let drop-para(letter, above: 3pt, gray: false, body) = context {
   block(above: above, below: 0pt, width: 100%, {
     set par(justify: true, leading: body-leading, spacing: 0pt, first-line-indent: 0pt)
     dropcap(
@@ -472,7 +472,7 @@
       top-edge: "bounds",
       bottom-edge: "bounds",
       letter,
-      body,
+      if gray { text(fill: bracket-gray, body) } else { body },
     )
   })
 }

@@ -556,7 +556,8 @@ def generate_content(book: dict, *, display_title: str | None = None,
                         nxt, _ = gen_inline(events[i + 1]["inlines"])
                         body += "#linebreak()#h(5mm)" + nxt
                         step = 2
-                    lines.append(f"#drop-para({typst_str(letter)}, above: {above})[{body}]")
+                    gray_arg = ", gray: true" if gray_active else ""
+                    lines.append(f"#drop-para({typst_str(letter)}, above: {above}{gray_arg})[{body}]")
                     pending_drop = False
                     pending_chap = None
                     just_after_heading = False

@@ -169,6 +169,57 @@ def transform_book(code: str, text: str) -> str:
         body = re.sub(r"[ \t]{2,}", " ", body)
         text = text[:start] + body + text[end:]
 
+    if code == "LUK":
+        # Luke 22:43–44: bracket the two verses and replace the short BSB
+        # note with a fuller note on a notice before them.
+        old_43 = (
+            "\\p \\v 43 Then an angel from heaven appeared to Him \\add and\\add* strengthened Him. "
+            "\\v 44 And in \\add His\\add* anguish, He prayed more earnestly, and His sweat "
+            "became like drops of blood falling to the ground.\\f + \\fr 22:44 \\ft Some manuscripts "
+            "do not include verses 43 and 44.\\f*"
+        )
+        if old_43 not in text:
+            raise ValueError("Luke 22:43–44 source did not match")
+        note_43 = (
+            "Some early Greek manuscripts do not include verses 43–44, including Papyrus 75, "
+            "Codex Vaticanus, and Codex Alexandrinus. Most surviving Greek manuscripts do include "
+            "them, and a few manuscripts place them after Matthew 26:39. The verses have been read "
+            "in the church since ancient times. This edition keeps them because they are in the BSB "
+            "and in most manuscripts, and sets them in double brackets to show the manuscript "
+            "difference."
+        )
+        new_43 = (
+            "\\tn Some early manuscripts do not include verses 43–44.\n"
+            "\\p \\brko\\v 43 Then an angel from heaven appeared to Him \\add and\\add* strengthened Him. "
+            "\\v 44 And in \\add His\\add* anguish, He prayed more earnestly, and His sweat "
+            "became like drops of blood falling to the ground.\\brkc"
+            "\\f + \\fr 22:44 \\ft " + note_43 + "\\f*"
+        )
+        text = text.replace(old_43, new_43, 1)
+
+        # Luke 23:34a: bracket only the first sentence of verse 34, with a
+        # notice and a fuller note before the verse.
+        old_34 = (
+            "\\p \\v 34 Then Jesus said, \\wj “Father, forgive them, for they do not know what "
+            "they are doing.”\\wj*\\f + \\fr 23:34 \\ft Some manuscripts do not include \\fqa Then "
+            "Jesus said, “Father... what they are doing.”\\f* And they divided up His garments by "
+            "casting lots.\\f + \\fr 23:34 \\ft See \\ref Psalm 22:18|PSA 22:18\\ref*.\\f*"
+        )
+        if old_34 not in text:
+            raise ValueError("Luke 23:34 source did not match")
+        note_34 = (
+            "Some early Greek manuscripts do not include this sentence, including Papyrus 75, "
+            "Codex Vaticanus, and Codex Washingtonianus. Most manuscripts include it."
+        )
+        new_34 = (
+            "\\p \\v 34 \\brk Then Jesus said, \\wj “Father, forgive them, for they do not know "
+            "what they are doing.”\\wj*\\brk*"
+            "\\f + \\fr 23:34 \\ft " + note_34 + "\\f*"
+            " And they divided up His garments by casting lots."
+            "\\f + \\fr 23:34 \\ft See \\ref Psalm 22:18|PSA 22:18\\ref*.\\f*"
+        )
+        text = text.replace(old_34, new_34, 1)
+
     if code == "MRK":
         # Mark 16:9–20: the BSB prints these verses.  Set the whole block in
         # dark-gray double brackets with one opening and one closing bracket,
@@ -208,6 +259,51 @@ def transform_book(code: str, text: str) -> str:
         )
         body = before + "\n" + notice + "\n" + head + "\n" + "\n".join(out)
         text = text[:start] + body + text[end:]
+
+    if code == "JHN":
+        # John 7:53–8:11: bracket the whole passage.  Replace the short BSB
+        # note at 7:52 with a fuller note on a notice at the start of chapter 8.
+        old_52 = (
+            "\\f + \\fr 7:52 \\ft Some early manuscripts do not include "
+            "\\ref John 7:53|JHN 7:53\\ref* through \\ref John 8:11|JHN 8:11\\ref*.\\f*"
+        )
+        if old_52 not in text:
+            raise ValueError("John 7:52 note did not match")
+        text = text.replace(old_52, "", 1)
+        old_53 = "\\p \\v 53 Then each went to his own home."
+        if old_53 not in text:
+            raise ValueError("John 7:53 source did not match")
+        text = text.replace(old_53, "\\p \\brko\\v 53 Then each went to his own home.", 1)
+        old_c8 = "\\c 8\n\\s1 The Woman Caught in Adultery"
+        if old_c8 not in text:
+            raise ValueError("John 8 heading did not match")
+        note_7 = (
+            "Verses 7:53–8:11 are often called the story of the woman caught in adultery. Some of "
+            "the earliest Greek manuscripts do not include it, including Papyrus 66, Papyrus 75, "
+            "Codex Sinaiticus, and Codex Vaticanus. Most later Greek manuscripts do include it, and "
+            "it appears in the Latin Vulgate and in many later translations. Some manuscripts place "
+            "it after John 7:36, after John 21:25, or after Luke 21:38, with small differences in "
+            "wording. The passage has been read in the church since ancient times. This edition keeps "
+            "it because it is in the BSB and in most manuscripts, and sets it in double brackets to "
+            "show the manuscript difference."
+        )
+        notice_7 = "\\tn Some of the earliest manuscripts do not include 7:53–8:11."
+        text = text.replace(
+            old_c8,
+            "\\c 8\n" + notice_7 + "\n\\s1 The Woman Caught in Adultery",
+            1,
+        )
+        old_11 = (
+            "\\p \\wj “Then neither do I condemn you,”\\wj* Jesus declared. "
+            "\\wj “Now go and sin no more.”\\wj*"
+        )
+        if old_11 not in text:
+            raise ValueError("John 8:11 source did not match")
+        text = text.replace(
+            old_11,
+            old_11 + "\\brkc\\f + \\fr 7:53 \\ft " + note_7 + "\\f*",
+            1,
+        )
 
     if code == "ROM":
         # Verses 24–26 are absent from Romans 14 in the BSB; insert the
@@ -339,7 +435,7 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         gap=4.2,
     )
     about_para(
-        "Verses absent from the BSB verse numbering are restored in dark-gray double brackets. This edition restores sixteen single verses and Romans 14:24–26, nineteen verses in all. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Many of these verses are familiar from the King James Version; they are set in brackets because they are not part of the critical-text main line. Mark 16:9–20 is in the BSB and is also set in double brackets, with a note on the manuscripts.",
+        "Verses absent from the BSB verse numbering are restored in dark-gray double brackets. This edition restores sixteen single verses and Romans 14:24–26, nineteen verses in all. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Many of these verses are familiar from the King James Version; they are set in brackets because they are not part of the critical-text main line. Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and the first sentence of Luke 23:34 are also set in double brackets with manuscript notes.",
         gap=4.2,
     )
 
