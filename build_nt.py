@@ -161,15 +161,21 @@ def transform_book(code: str, text: str) -> str:
 
 def contents_line(code: str, title: str, chapters: list[int]) -> str:
     out = [
-        "#block(above: 4.5pt, below: 0pt, width: 100%, {",
+        "#block(above: 8pt, below: 2pt, width: 100%, {",
         "  set par(justify: false, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
-        f'  link("{LINK_BASE}book/{code}")[#text(font: font-head, size: 10pt, fill: red, weight: "medium", smallcaps({typst_str(title)}))]',
-        "  h(2mm)",
+        f'  link("{LINK_BASE}book/{code}")[#box(width: 100%, inset: (y: 0.8mm), text(font: font-head, size: 11pt, fill: red, weight: "medium", smallcaps({typst_str(title)})))]',
+        "  v(1mm)",
+        "  grid(",
+        "    columns: (1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),",
+        "    column-gutter: 0.6mm,",
+        "    row-gutter: 0.8mm,",
     ]
     for n in chapters:
-        out.append(f'  link("{LINK_BASE}chap/{code}/{n}")[#text(font: font-head, size: 8pt)[{n}]]')
-        out.append("  h(0.6mm)")
-    out.append("})")
+        out.append(
+            f'    link("{LINK_BASE}chap/{code}/{n}")[#box(width: 100%, height: 6.8mm, '
+            f'align(center + horizon, text(font: font-head, size: 9.5pt, fill: ink)[{n}]))],'
+        )
+    out += ["  )", "})"]
     return "\n".join(out)
 
 
