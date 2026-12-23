@@ -265,13 +265,24 @@ def generate_content(book: dict, *, display_title: str | None = None,
 
     # Keep very short closing sections (for example "Final Greetings") on one
     # page instead of leaving a heading and one verse at the foot of a page.
+    def contains_footnote(obj):
+        if isinstance(obj, dict):
+            if obj.get("type") == "footnote":
+                return True
+            return any(contains_footnote(v) for v in obj.values())
+        if isinstance(obj, list):
+            return any(contains_footnote(v) for v in obj)
+        return False
+
     sticky_paras = set()
-    sec_start = 0
     sec_chars = 0
     sec_paras = []
+    sec_note = False
 
     def close_section():
-        if sec_paras and sec_chars < 400:
+        # Short sections without footnotes stay together; paragraphs with
+        # footnotes use fnpara so the closing line can move with its note.
+        if sec_paras and sec_chars < 400 and not sec_note:
             sticky_paras.update(sec_paras)
 
     for idx, e in enumerate(events):
@@ -279,8 +290,14 @@ def generate_content(book: dict, *, display_title: str | None = None,
             close_section()
             sec_chars = 0
             sec_paras = []
+            sec_note = False
         elif e["type"] == "para":
             sec_chars += len(plain_text(e["inlines"]))
+            if contains_footnote(e):
+                sec_note = True
+        elif contains_footnote(e):
+            sec_note = True
+        if e["type"] == "para":
             sec_paras.append(idx)
     close_section()
 
@@ -315,17 +332,19 @@ def generate_content(book: dict, *, display_title: str | None = None,
             i += 1
 
         elif kind == "heading":
-            fn = "s1" if ev["level"] == 1 else "s2"
             body, _ = gen_inline(ev["inlines"])
-            lines.append(f"#{fn}[{body}]")
             if ev["level"] == 1:
+                section = typst_str(plain_text(ev["inlines"]))
                 if book_key is not None:
-                    lines.append(
-                        f"#metadata((section: {typst_str(plain_text(ev['inlines']))}, "
-                        f"book: {typst_str(book_key)}, bookidx: {book_idx}))"
+                    meta = (
+                        f"(section: {section}, book: {typst_str(book_key)}, "
+                        f"bookidx: {book_idx})"
                     )
                 else:
-                    lines.append(f"#metadata((section: {typst_str(plain_text(ev['inlines']))}))")
+                    meta = f"(section: {section})"
+                lines.append(f"#s1(meta: {meta})[{body}]")
+            else:
+                lines.append(f"#s2[{body}]")
             just_after_heading = True
             prev = "heading"
             prev_dc_only = False
@@ -500,7 +519,7 @@ def generate_content(book: dict, *, display_title: str | None = None,
             # 6.5 pt is the paragraph leading: separate blocks need it to keep
             # the 13 pt baseline rhythm, so consecutive paragraphs read as one
             # continuous column with an indent, as in the Treveris sampler.
-            above = "12pt" if just_after_heading else ("0pt" if prev == "title" else "6.5pt")
+            above = "10pt" if just_after_heading else ("0pt" if prev == "title" else "6.5pt")
             if pending_drop:
                 letter, new_tokens = remove_first_letter(ev["inlines"])
                 if letter:
@@ -535,9 +554,12 @@ def generate_content(book: dict, *, display_title: str | None = None,
             indent = "0mm" if (just_after_heading or prev in ("title", "chapter")) else "5mm"
             # Keep a lead-in paragraph with the poem that follows it, and keep
             # short sections together.
-            sticky = (i + 1 < len(events) and events[i + 1]["type"] == "poetry") or i in sticky_paras
-            sticky_arg = ", sticky: true" if sticky else ""
-            lines.append(f"#para(above: {above}, indent: {indent}{sticky_arg})[{body}]")
+            if contains_footnote(ev):
+                lines.append(f"#fnpara(above: {above}, indent: {indent})[{body}]")
+            else:
+                sticky = (i + 1 < len(events) and events[i + 1]["type"] == "poetry") or i in sticky_paras
+                sticky_arg = ", sticky: true" if sticky else ""
+                lines.append(f"#para(above: {above}, indent: {indent}{sticky_arg})[{body}]")
             just_after_heading = False
             prev = "para"
             prev_dc_only = False

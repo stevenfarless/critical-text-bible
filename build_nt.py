@@ -161,19 +161,21 @@ def transform_book(code: str, text: str) -> str:
 
 def contents_line(code: str, title: str, chapters: list[int]) -> str:
     out = [
-        "#block(above: 8pt, below: 2pt, width: 100%, {",
+        "#block(above: 11pt, below: 0pt, width: 100%, breakable: false, {",
         "  set par(justify: false, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
-        f'  link("{LINK_BASE}book/{code}")[#box(width: 100%, inset: (y: 0.8mm), text(font: font-head, size: 11pt, fill: red, weight: "medium", smallcaps({typst_str(title)})))]',
-        "  v(1mm)",
+        f'  link("{LINK_BASE}book/{code}")[#box(width: 100%, inset: (y: 0.5mm), text(font: font-head, size: 11.5pt, fill: red, weight: "medium", smallcaps({typst_str(title)})))]',
+        "  v(0.7mm)",
+        '  line(length: 100%, stroke: 0.35pt + rgb("#d9bfc4"))',
+        "  v(1.8mm)",
         "  grid(",
         "    columns: (1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),",
-        "    column-gutter: 0.6mm,",
-        "    row-gutter: 0.8mm,",
+        "    column-gutter: 0.8mm,",
+        "    row-gutter: 1.1mm,",
     ]
     for n in chapters:
         out.append(
             f'    link("{LINK_BASE}chap/{code}/{n}")[#box(width: 100%, height: 6.8mm, '
-            f'align(center + horizon, text(font: font-head, size: 9.5pt, fill: ink)[{n}]))],'
+            f'align(center + horizon, text(font: font-head, size: 9.8pt, fill: ink)[{n}]))],'
         )
     out += ["  )", "})"]
     return "\n".join(out)
@@ -195,11 +197,12 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         '  align(center, text(font: font-head, size: 8.5pt, fill: caption-gray)[Critical-text base · Footnote variants · Restored verse numbers])',
         "})",
         "#pagebreak()",
-        "#v(18mm)",
-        "#block(above: 0pt, below: 12pt, width: 100%, {",
+        "#v(19mm)",
+        "#block(above: 0pt, below: 0pt, width: 100%, {",
         "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
         '  align(center, text(font: font-head, size: 15pt, fill: red, weight: "medium", tracking: 0.5pt, smallcaps("About This Edition")))',
         "})",
+        "#v(5mm)",
     ]
     about = [
         "This New Testament is an enhanced edition based on the Berean Standard Bible (BSB). The BSB is in the public domain and provides the starting text. This is an independent edition, not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition.",
@@ -210,13 +213,17 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
     for i, para in enumerate(about):
         if i == 1:
             lines += [
-                "#block(above: 9pt, below: 2pt, width: 100%, {",
+                "#v(4.5mm)",
+                "#block(above: 0pt, below: 0pt, width: 100%, {",
                 "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
                 '  text(font: font-head, size: 10.5pt, fill: red, weight: "medium", smallcaps("What this edition adds"))',
                 "})",
+                "#v(4mm)",
             ]
+        elif i > 1:
+            lines.append("#v(4.2mm)")
         lines += [
-            "#block(above: 0pt, below: 6.5pt, width: 100%, {",
+            "#block(above: 0pt, below: 0pt, width: 100%, {",
             "  set par(justify: true, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
             f"  [{para}]",
             "})",
@@ -227,33 +234,37 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "Berean Bible Translation Committee. The BSB text was dedicated to the "
         "public domain on April 30, 2023 (CC0 1.0)."
     )
-    for heading, para in [
-        ("Source attribution", source_para),
-        (None, "This edition is a study and review text. It is not a new translation."),
-    ]:
-        if heading is not None:
-            lines += [
-                "#block(above: 9pt, below: 2pt, width: 100%, {",
-                "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
-                f'  text(font: font-head, size: 10.5pt, fill: red, weight: "medium", smallcaps("{heading}"))',
-                "})",
-            ]
-        lines += [
-            "#block(above: 0pt, below: 6.5pt, width: 100%, {",
-            "  set par(justify: true, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
-            f"  [{para}]",
-            "})",
-        ]
+    lines += [
+        "#v(5mm)",
+        "#block(above: 0pt, below: 0pt, width: 100%, {",
+        "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
+        '  text(font: font-head, size: 10.5pt, fill: red, weight: "medium", smallcaps("Source attribution"))',
+        "})",
+        "#v(4mm)",
+        "#block(above: 0pt, below: 0pt, width: 100%, {",
+        "  set par(justify: true, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
+        f"  [{source_para}]",
+        "})",
+        "#v(4.5mm)",
+        "#block(above: 0pt, below: 0pt, width: 100%, {",
+        "  set par(justify: true, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
+        '  set text(size: 9.5pt, fill: caption-gray, style: "italic")',
+        "  [This edition is a study and review text. It is not a new translation.]",
+        "})",
+    ]
     lines += [
         "#pagebreak()",
-        "#block(above: 6pt, below: 10pt, width: 100%, {",
+        "#metadata((contents: true))",
+        "#block(above: 4pt, below: 0pt, width: 100%, {",
         "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
         '  align(center, text(font: font-head, size: 14pt, fill: red, weight: "medium", smallcaps("Contents")))',
         "})",
-        "#block(above: 2pt, below: 10pt, width: 100%, {",
+        "#v(3.5mm)",
+        "#block(above: 0pt, below: 0pt, width: 100%, {",
         "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
         f'  align(center, link("{LINK_BASE}testament/NT")[#text(font: font-head, size: 10pt, fill: red, weight: "medium", smallcaps("The New Testament"))])',
         "})",
+        "#v(2.5mm)",
     ]
     for code, title, chapters in book_infos:
         lines.append(contents_line(code, title, chapters))

@@ -43,9 +43,9 @@
 
 // Margin-number columns, measured leftwards from the left edge of the text block.
 // Verse and chapter numbers share the same right edge, as in the Treveris sampler.
-#let vn-right = 2.5mm
+#let vn-right = 3mm
 #let vn-width = 6mm
-#let chap-right = 2.5mm
+#let chap-right = 3mm
 #let chap-width = 7mm
 
 // 3 lines at 13 pt baseline rhythm = 32.5 pt from the top of line 1 to the
@@ -82,6 +82,25 @@
   // Book opening pages carry the title alone, with no running head.
   if phys == 1 { return none }
   if metas.any(m => m.value.at("opening", default: false) and m.location().page() == phys) { return none }
+  // Contents continuation pages get a small outer-corner label.
+  let contents = metas.filter(m => m.value.at("contents", default: false))
+  if contents.len() > 0 {
+    if phys > contents.first().location().page() {
+      let recto = calc.odd(pg)
+      return block(above: 0pt, below: 0pt, width: 100%, {
+        set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+        align(if recto { right } else { left }, text(
+          font: font-head,
+          size: 8.5pt,
+          fill: red,
+          weight: "medium",
+          tracking: 0.8pt,
+          smallcaps("Contents"),
+        ))
+      })
+    }
+    return none
+  }
   let recto = calc.odd(pg)
   // Multi-book documents tag chapter metadata with a book and book index.
   // Then the running head follows the current book and counts its chapters.
@@ -184,7 +203,7 @@
   set footnote.entry(
     separator: line(length: 25mm, stroke: 0.4pt + red),
     clearance: 9pt,
-    gap: 2.5pt,
+    gap: 3pt,
     indent: 1.3em,
   )
   show footnote.entry: set text(size: note-size, fill: ink)
@@ -279,22 +298,23 @@
   ))
 })
 
-#let s1(body) = block(above: 13pt, below: 4pt, width: 100%, sticky: true, {
+#let s1(body, meta: none) = block(above: 14pt, below: 3pt, width: 100%, sticky: true, {
+  if meta != none { metadata(meta) }
   set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
   align(center, text(font: font-head, size: heading1-size, fill: red, weight: "medium", smallcaps(body)))
 })
 
-#let s2(body) = block(above: 10pt, below: 12pt, width: 100%, sticky: true, {
+#let s2(body) = block(above: 11pt, below: 12pt, width: 100%, sticky: true, {
   set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
   align(center, text(font: font-head, size: heading2-size, fill: red, style: "italic", body))
 })
 
-#let refs(body) = block(above: 1pt, below: 12pt, width: 100%, sticky: true, {
+#let refs(body) = block(above: 5pt, below: 12pt, width: 100%, sticky: true, {
   set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
   align(center, text(font: font-head, size: refs-size, fill: red, body))
 })
 
-#let ms(body) = block(above: 8pt, below: 3pt, width: 100%, sticky: true, {
+#let ms(body) = block(above: 10pt, below: 3pt, width: 100%, sticky: true, {
   set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
   align(center, text(
     font: font-head,
@@ -350,6 +370,15 @@
   set par(justify: true, leading: body-leading, spacing: 0pt, first-line-indent: (amount: indent, all: true))
   par(body)
 })
+
+// A paragraph with footnotes must not sit inside a block: Typst keeps the
+// block intact and can push the footnote alone to the next page.  A top-level
+// paragraph breaks normally and takes its closing line and note together.
+#let fnpara(above: 6.5pt, indent: para-indent, body) = {
+  v(above, weak: true)
+  set par(justify: true, leading: body-leading, spacing: 0pt, first-line-indent: (amount: indent, all: true))
+  par(body)
+}
 
 #let dc-box = 34pt // from cap-height of line 1 to baseline of line 3, leaving air above line 4
 
