@@ -1,0 +1,406 @@
+// Treveris-inspired BSB proof stylesheet.
+// All measures are in millimetres / points at the top of this file so that a
+// style tweak is one edit plus one rebuild.
+#import "droplet/lib.typ": dropcap
+
+// ---------- Inks, type and page geometry ----------
+#let ink = rgb("#000000")
+#let red = rgb("#A6192E")
+#let caption-gray = rgb("#7a7a7a")
+#let paper = rgb("#ffffff")
+#let font-body = "Gentium Book Plus"
+#let font-head = "EB Garamond"
+#let font-drop = "UnifrakturCook"
+#let font-hebrew = "Frank Ruhl Libre"
+
+#let page-w = 140mm
+#let page-h = 216mm
+#let margin-inside = 19mm
+#let margin-outside = 21mm
+#let margin-top = 18mm
+#let margin-bottom = 17mm
+#let measure-w = 100mm
+
+#let body-size = 10pt
+#let body-leading = 6.5pt          // line box 6.5 pt + leading = 13 pt baselines
+#let para-indent = 5mm
+#let verse-size = 7pt
+#let chapter-size = 16pt
+#let note-size = 7.5pt
+#let note-leading = 4.625pt       // 7.5 pt on 9.5 pt baselines
+#let heading1-size = 9.5pt
+#let heading2-size = 9pt
+#let refs-size = 7.5pt
+#let poem-indent = 3.5mm
+#let block-indent = 6mm
+#let list-indent = 5mm
+#let stanza-extra = 6.5pt
+#let half-line = 6.5pt
+
+// Margin-number columns, measured leftwards from the left edge of the text block.
+// Verse and chapter numbers share the same right edge, as in the Treveris sampler.
+#let vn-right = 2.5mm
+#let vn-width = 6mm
+#let chap-right = 2.5mm
+#let chap-width = 7mm
+
+// 3 lines at 13 pt baseline rhythm = 32.5 pt from the top of line 1 to the
+// baseline of line 3.
+#let dc-height = 44pt
+#let dc-gap = 2.1mm
+
+// ---------- Small helpers ----------
+#let chapter-range(nums) = {
+  let parts = ()
+  let i = 0
+  while i < nums.len() {
+    let j = i
+    while j + 1 < nums.len() and nums.at(j + 1) == nums.at(j) + 1 { j += 1 }
+    if j == i { parts.push(str(nums.at(i))) } else {
+      parts.push(str(nums.at(i)) + "–" + str(nums.at(j)))
+    }
+    i = j + 1
+  }
+  parts.join(", ")
+}
+
+// Running heads follow the Treveris sampler: a small neutral caption at top
+// centre, the book with its chapter range at the outer corner, and the current
+// section heading in italic at the inner corner.  Facing pages mirror them.
+#let running-head(running-title) = context {
+  let pg = counter(page).get().first()
+  // Book opening pages carry the title alone, with no running head.
+  if pg == 1 { return none }
+  let recto = calc.odd(pg)
+  let metas = query(metadata).filter(m => type(m.value) == dictionary)
+  let seen = ()
+  for m in metas {
+    if "chapter" in m.value and m.location().page() <= pg and m.value.chapter not in seen {
+      seen.push(m.value.chapter)
+    }
+  }
+  let range = chapter-range(seen)
+  let outer = smallcaps[#running-title#if range != "" [ #range]]
+  // A section that starts right at the top of this page gives the running head,
+  // even when the page did not start a new chapter.  Otherwise use the section
+  // that was active when the page began.
+  let top-band = margin-top + 60pt
+  // Empty section markers come from chapter starts.  Ignore them so a chapter
+  // that starts mid-page cannot blank the running head for the text above it.
+  let on-page = metas
+    .filter(m => "section" in m.value and m.value.section != "" and m.location().page() == pg)
+    .filter(m => locate(m.location()).position().y < top-band)
+    .map(m => m.value.section)
+  let prev-secs = metas
+    .filter(m => "section" in m.value and m.value.section != "" and m.location().page() < pg)
+    .map(m => m.value.section)
+  let sec = if on-page.len() > 0 { on-page.at(-1) } else if prev-secs.len() > 0 { prev-secs.at(-1) } else { "" }
+  block(above: 0pt, below: 0pt, width: 100%, {
+    set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+    // Give the section title all the width the short outer title leaves over,
+    // so a long section title stays on one line.
+    grid(
+      columns: if recto { (1fr, auto) } else { (auto, 1fr) },
+      column-gutter: 0pt,
+      ..if recto {
+        (
+          align(left, text(font: font-head, size: 8.5pt, fill: red, style: "italic", hyphenate: false, sec)),
+          align(right, text(font: font-head, size: 9pt, fill: red, weight: "medium", hyphenate: false, outer)),
+        )
+      } else {
+        (
+          align(left, text(font: font-head, size: 9pt, fill: red, weight: "medium", hyphenate: false, outer)),
+          align(right, text(font: font-head, size: 8.5pt, fill: red, style: "italic", hyphenate: false, sec)),
+        )
+      },
+    )
+  })
+}
+
+// ---------- Document wrapper ----------
+#let treveris-book(running-title: "", pdf-title: "", body) = {
+  set document(title: pdf-title, author: "Berean Standard Bible (public domain)")
+  set page(
+    width: page-w,
+    height: page-h,
+    margin: (inside: margin-inside, outside: margin-outside, top: margin-top, bottom: margin-bottom),
+    binding: left,
+    header: context running-head(running-title),
+    header-ascent: 8mm,
+    footer: context align(center, text(font: font-head, size: 8.5pt, fill: red, weight: "medium", features: ("onum",), str(counter(page).get().first()))),
+    footer-descent: 7.5mm,
+  )
+  set text(
+    font: font-body,
+    size: body-size,
+    fill: ink,
+    lang: "en",
+    region: "us",
+    hyphenate: true,
+    features: ("onum",),
+  )
+  set par(
+    justify: true,
+    linebreaks: "optimized",
+    leading: body-leading,
+    spacing: body-leading,
+    first-line-indent: 0pt,
+  )
+  set footnote(numbering: "a")
+  set footnote.entry(
+    separator: line(length: 25mm, stroke: 0.4pt + red),
+    clearance: 9pt,
+    gap: 2.5pt,
+    indent: 1.3em,
+  )
+  show footnote.entry: set text(size: note-size, fill: ink)
+  show footnote.entry: set par(justify: true, leading: note-leading, spacing: 0pt, first-line-indent: 0pt)
+  body
+}
+
+// ---------- Chapter markers and margin numbers ----------
+#let chapter-start(n, fresh: false) = {
+  metadata((chapter: n, section: "", newchapter: fresh))
+  counter(footnote).update(0)
+}
+
+// Verse and chapter numbers are anchored to the page, not to the local line,
+// so they stay in the left margin beside drop caps, poetry and embedded blocks.
+#let vn-text(n) = text(
+  size: verse-size,
+  fill: red,
+  weight: "medium",
+  features: ("onum",),
+  top-edge: "cap-height",
+  bottom-edge: "baseline",
+  str(n),
+)
+
+#let chap-text(n) = text(
+  size: chapter-size,
+  fill: red,
+  weight: "regular",
+  features: ("onum",),
+  top-edge: "cap-height",
+  bottom-edge: "baseline",
+  str(n),
+)
+
+// When two verses begin on the same line, the first number is nudged left so
+// the pair reads "3 4" left to right (the generator finds these pairs).
+#let vn-shift = 3.4mm
+
+#let vn(n, chap: none, nudge: false) = context {
+  let pos = here().position()
+  let pg = counter(page).get().first()
+  let text-left = if calc.odd(pg) { margin-inside } else { margin-outside }
+  box(width: 0pt, height: 0pt, {
+    if chap != none {
+      // The chapter number takes the margin slot where verse 1 would sit.
+      place(
+        bottom + left,
+        dx: text-left - pos.x - chap-right - chap-width,
+        box(width: chap-width, align(right, chap-text(chap))),
+      )
+    } else {
+      let dx = if nudge { -vn-shift } else { 0mm }
+      place(
+        bottom + left,
+        dx: text-left - pos.x - vn-right - vn-width + dx,
+        box(width: vn-width, align(right, vn-text(n))),
+      )
+    }
+  })
+}
+
+// ---------- Inline helpers ----------
+#let add(body) = emph(body)
+#let wj(body) = body                  // switch: body => text(fill: red, body)
+#let xref(body) = body
+#let fqa(body) = emph(body)
+#let noteref(body) = text(fill: red, weight: "medium", body)
+
+// ---------- Title and headings ----------
+#let book-title(body) = block(above: 0pt, below: 14pt, width: 100%, sticky: true, {
+  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+  align(center, text(
+    font: font-head,
+    size: 25pt,
+    fill: red,
+    weight: "medium",
+    tracking: 0.5pt,
+    smallcaps(body),
+  ))
+})
+
+#let s1(body) = block(above: 13pt, below: 4pt, width: 100%, sticky: true, {
+  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+  align(center, text(font: font-head, size: heading1-size, fill: red, weight: "medium", smallcaps(body)))
+})
+
+#let s2(body) = block(above: 10pt, below: 12pt, width: 100%, sticky: true, {
+  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+  align(center, text(font: font-head, size: heading2-size, fill: red, style: "italic", body))
+})
+
+#let refs(body) = block(above: 1pt, below: 12pt, width: 100%, sticky: true, {
+  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+  align(center, text(font: font-head, size: refs-size, fill: red, body))
+})
+
+#let ms(body) = block(above: 8pt, below: 3pt, width: 100%, sticky: true, {
+  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+  align(center, text(
+    font: font-head,
+    size: 10pt,
+    fill: red,
+    weight: "medium",
+    tracking: 1.15pt,
+    smallcaps(body),
+  ))
+})
+
+#let acrostic(hebrew, translit) = block(above: 10pt, below: 3pt, width: 100%, sticky: true, {
+  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+  align(center, {
+    text(font: font-hebrew, size: 12pt, fill: red, weight: "medium", lang: "he", hebrew)
+    if translit != "" {
+      h(1.2mm)
+      text(font: font-head, size: 8pt, fill: red, weight: "medium", tracking: 0.9pt, smallcaps(translit))
+    }
+  })
+})
+
+#let dblock(above: 3pt, vnum: none, chap: none, body) = block(above: above, below: 9pt, width: 100%, sticky: true, {
+  set par(justify: false, leading: 6pt, spacing: 0pt, first-line-indent: 0pt)
+  // Centred titles cannot host the page-anchored vn() box, so place the first
+  // verse/chapter numbers against the block's top-left corner and baseline.
+  let title-cap = 0.65 * 9pt
+  if vnum != none and chap == none {
+    place(top + left, dx: -(vn-right + vn-width), dy: title-cap - 0.65 * verse-size,
+      box(width: vn-width, align(right, vn-text(vnum))))
+  }
+  if chap != none {
+    place(top + left, dx: -(chap-right + chap-width), dy: title-cap - 0.65 * chapter-size,
+      box(width: chap-width, align(right, chap-text(chap))))
+  }
+  align(center, text(font: font-head, size: 9pt, style: "italic", body))
+})
+
+#let pc(body) = block(above: 8pt, below: 3pt, width: 100%, sticky: true, {
+  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+  align(center, text(
+    font: font-head,
+    size: 9.5pt,
+    fill: red,
+    weight: "medium",
+    tracking: 0.8pt,
+    smallcaps(body),
+  ))
+})
+
+// ---------- Prose ----------
+#let para(above: 6.5pt, indent: para-indent, sticky: false, body) = block(above: above, below: 0pt, width: 100%, sticky: sticky, {
+  set par(justify: true, leading: body-leading, spacing: 0pt, first-line-indent: (amount: indent, all: true))
+  par(body)
+})
+
+#let dc-box = 34pt // from cap-height of line 1 to baseline of line 3, leaving air above line 4
+
+#let dc-letter-size(letter, size-box: dc-box) = {
+  let probe = text(font: font-drop, weight: "bold", size: 1em, top-edge: "bounds", bottom-edge: "bounds", letter)
+  let base = measure(probe)
+  size-box * 0.68 / base.height * 1em
+}
+
+// A red woodcut-style initial: solid red block, knocked-out white blackletter
+// and an inner white keyline.  It replaces the sampler's cut ornament but keeps
+// its square footprint inside the three-line space.
+#let dc-letter(letter, size-box: dc-box) = context {
+  let size = dc-letter-size(letter, size-box: size-box)
+  box(width: size-box, height: size-box, fill: red, {
+    place(center + horizon, text(
+      font: font-drop,
+      weight: "bold",
+      fill: paper,
+      size: size,
+      top-edge: "bounds",
+      bottom-edge: "bounds",
+      letter,
+    ))
+    place(center + horizon, rect(
+      width: size-box - 3.4pt,
+      height: size-box - 3.4pt,
+      stroke: 0.5pt + paper,
+    ))
+  })
+}
+
+#let drop-para(letter, above: 3pt, body) = context {
+  block(above: above, below: 0pt, width: 100%, {
+    set par(justify: true, leading: body-leading, spacing: 0pt, first-line-indent: 0pt)
+    dropcap(
+      height: dc-height,
+      gap: dc-gap,
+      hanging-indent: 0mm,
+      justify: true,
+      transform: l => dc-letter(l),
+      top-edge: "bounds",
+      bottom-edge: "bounds",
+      letter,
+      body,
+    )
+  })
+}
+
+#let lf-block(above: 6.5pt, body) = block(above: above, below: 0pt, width: 100%, pad(left: block-indent, right: block-indent, {
+  set par(justify: true, leading: body-leading, spacing: 0pt, first-line-indent: 0pt)
+  body
+}))
+
+#let list-item(above: 6.5pt, level: 1, body) = {
+  let ind = if level == 2 { list-indent * 2 } else { list-indent }
+  block(above: above, below: 0pt, width: 100%, pad(left: ind, {
+    set par(justify: true, leading: body-leading, spacing: 0pt, first-line-indent: 0pt, hanging-indent: 0pt)
+    body
+  }))
+}
+
+// ---------- Poetry ----------
+// One grid cell per line: this keeps the 13 pt line pitch and lets the
+// page-anchored verse numbers measure their own line correctly.
+#let poem-stanza(above: 6.5pt, lines: ()) = block(above: above, below: 0pt, width: 100%, {
+  grid(
+    columns: (1fr,),
+    rows: (13pt,) * lines.len(),
+    column-gutter: 0pt,
+    row-gutter: 0pt,
+    ..lines.map(l => grid.cell(align(left + top, block(width: 100%, height: 13pt, {
+      set par(justify: false, leading: body-leading, spacing: 0pt, first-line-indent: 0pt)
+      l
+    })))),
+  )
+})
+
+// First three lines of a psalm opening, set in a three-row grid so the
+// ornamental initial can span exactly three lines while the poetry indents and
+// verse numbers stay intact.
+// The poem initial is slightly smaller than the prose one so it ends at the
+// baseline of line 3 and leaves air above the fourth line.
+#let dc-poem-box = 34pt
+
+#let poem-dc-stanza(letter, above: 3pt, lines: ()) = context {
+  block(above: above, below: 0pt, width: 100%, {
+    grid(
+      columns: (dc-poem-box + dc-gap, 1fr),
+      rows: (13pt, 13pt, 13pt),
+      column-gutter: 0pt,
+      row-gutter: 0pt,
+      grid.cell(rowspan: 3, align(left + top, dc-letter(letter, size-box: dc-poem-box))),
+      ..lines.map(l => grid.cell(align(left + top, block(width: 100%, height: 13pt, {
+        set par(justify: false, leading: body-leading, spacing: 0pt, first-line-indent: 0pt)
+        l
+      })))),
+    )
+  })
+}
