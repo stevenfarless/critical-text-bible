@@ -11,11 +11,11 @@ EDITION_TITLE = "The Critical Text Bible with Integrated and Footnoted Variants"
 
 TYPST_SPECIAL = set("\\#$*_[]@<>~`;")
 
-# Two verses can start on the same typeset line.  Then both margin numbers
-# share that line and read left to right, so the first one is nudged left.
-# Keyed by (chapter, verse) of the earlier verse; found by checking the proof.
-SHIFT_FIRST = {(1, 3), (1, 21), (2, 14), (4, 4), (4, 14)}
-SHIFT_ACTIVE = [set()]
+# Two or more verses can start on the same typeset line.  build_nt.py measures
+# the draft layout and passes the number of slots each label must move left,
+# keyed by (chapter, verse) in the active book.
+SHIFT_ACTIVE = [{}]
+LABEL_LOG = [None]
 CURRENT_CHAPTER = [1]
 MINOR_WORDS = {
     "a", "an", "the", "and", "or", "of", "for", "to", "in", "on", "at", "by",
@@ -113,8 +113,11 @@ def gen_inline(tokens, chap: int | None = None):
         if c is not None:
             chap_box[0] = None
             return f"#vn({n}, chap: {c});"
-        if (CURRENT_CHAPTER[0], n) in SHIFT_ACTIVE[0]:
-            return f"#vn({n}, nudge: true);"
+        if LABEL_LOG[0] is not None:
+            LABEL_LOG[0].append((CURRENT_CHAPTER[0], n))
+        count = SHIFT_ACTIVE[0].get((CURRENT_CHAPTER[0], n), 0)
+        if count:
+            return f"#vn({n}, nudge: {count});"
         return f"#vn({n});"
 
     def walk(toks) -> str:
@@ -170,10 +173,14 @@ def gen_qr(tokens, chap: int | None = None):
             if c is not None:
                 chap_box[0] = None
                 parts.append(f"#vn({t['number']}, chap: {c});")
-            elif (CURRENT_CHAPTER[0], t["number"]) in SHIFT_ACTIVE[0]:
-                parts.append(f"#vn({t['number']}, nudge: true);")
             else:
-                parts.append(f"#vn({t['number']});")
+                if LABEL_LOG[0] is not None:
+                    LABEL_LOG[0].append((CURRENT_CHAPTER[0], t["number"]))
+                count = SHIFT_ACTIVE[0].get((CURRENT_CHAPTER[0], t["number"]), 0)
+                if count:
+                    parts.append(f"#vn({t['number']}, nudge: {count});")
+                else:
+                    parts.append(f"#vn({t['number']});")
         else:
             buf.append(t)
     flush()
@@ -246,13 +253,13 @@ def line_markup(ev, chap=None):
 
 
 def generate_content(book: dict, *, display_title: str | None = None,
-                     pagebreak_before_chapters=None, shift_first=None,
-                     book_key: str | None = None, book_idx: int = 0) -> str:
+                     pagebreak_before_chapters=None, shift_counts=None,
+                     book_key: str | None = None, book_idx: int = 0,
+                     label_log: list | None = None) -> str:
     events = book["events"]
     CURRENT_CHAPTER[0] = 1
-    # SHIFT_FIRST lists Philippians verse pairs only; another book must not
-    # nudge its own verses that happen to share those numbers.
-    SHIFT_ACTIVE[0] = set(SHIFT_FIRST if shift_first is None else shift_first)
+    SHIFT_ACTIVE[0] = dict(shift_counts or {})
+    LABEL_LOG[0] = label_log
     title = display_title or book["title"]
     lines = [f"#book-title[{esc(title)}]"]
     # None means every chapter after the first starts on a new page.  Pass a
@@ -625,16 +632,17 @@ def generate_content(book: dict, *, display_title: str | None = None,
         else:
             raise ValueError(f"unknown event type: {kind}")
 
+    LABEL_LOG[0] = None
     return "\n".join(lines) + "\n"
 
 
-def write_build(project: Path):
+def write_build(project: Path, *, php_shift_counts=None, php_labels: list | None = None):
     build = project / "build"
     build.mkdir(exist_ok=True)
 
     include_import = '#import "../src/treveris.typ": *\n'
     php = parse_usfm(project / "usfm" / "PHP.usfm")
-    php_content = generate_content(php)
+    php_content = generate_content(php, shift_counts=php_shift_counts, label_log=php_labels)
     (build / "philippians-content.typ").write_text(include_import + php_content, encoding="utf-8")
     (build / "philippians.typ").write_text(
         '#import "../src/treveris.typ": *\n'
@@ -647,11 +655,7 @@ def write_build(project: Path):
     # Psalm 1 is the proof page. Psalm 1 in the base text has no superscription
     # or Selah, so Psalm 3 is added as a second feature page for those markers.
     psa = parse_usfm(project / "usfm" / "PSA.usfm", chapters=[1, 3])
-    psa_content = generate_content(
-        psa,
-        display_title="Psalms",
-        shift_first=set(),
-    )
+    psa_content = generate_content(psa, display_title="Psalms")
     (build / "psalm1-content.typ").write_text(include_import + psa_content, encoding="utf-8")
     (build / "psalm1.typ").write_text(
         '#import "../src/treveris.typ": *\n'

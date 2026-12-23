@@ -28,7 +28,7 @@ def make_source() -> Path:
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
     psa = parse_usfm(ROOT / "usfm" / "PSA.usfm")
-    content = generate_content(psa, display_title="Psalms", shift_first=set())
+    content = generate_content(psa, display_title="Psalms")
     (build / "psalms-full-content.typ").write_text(
         '#import "../src/treveris.typ": *\n' + content, encoding="utf-8"
     )

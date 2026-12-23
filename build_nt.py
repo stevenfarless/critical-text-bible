@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from generate import EDITION_TITLE, esc, generate_content, typst_str  # noqa: E402
+from margin_audit import find_verse_label_nudges, verify_margin_labels  # noqa: E402
 from usfm import parse_usfm  # noqa: E402
 
 BSB = ROOT / "usfm" / "nt" / "bsb"
@@ -262,7 +263,8 @@ def transform_book(code: str, text: str) -> str:
 
     if code == "JHN":
         # John 7:53–8:11: bracket the whole passage.  Replace the short BSB
-        # note at 7:52 with a fuller note on a notice at the start of chapter 8.
+        # note at 7:52 with the fuller note at 8:11, and put the notice before
+        # the opening bracket at 7:53.
         old_52 = (
             "\\f + \\fr 7:52 \\ft Some early manuscripts do not include "
             "\\ref John 7:53|JHN 7:53\\ref* through \\ref John 8:11|JHN 8:11\\ref*.\\f*"
@@ -273,10 +275,12 @@ def transform_book(code: str, text: str) -> str:
         old_53 = "\\p \\v 53 Then each went to his own home."
         if old_53 not in text:
             raise ValueError("John 7:53 source did not match")
-        text = text.replace(old_53, "\\p \\brko\\v 53 Then each went to his own home.", 1)
-        old_c8 = "\\c 8\n\\s1 The Woman Caught in Adultery"
-        if old_c8 not in text:
-            raise ValueError("John 8 heading did not match")
+        notice_7 = "\\tn Some of the earliest manuscripts do not include 7:53–8:11."
+        text = text.replace(
+            old_53,
+            notice_7 + "\n\\p \\brko\\v 53 Then each went to his own home.",
+            1,
+        )
         note_7 = (
             "Verses 7:53–8:11 are often called the story of the woman caught in adultery. Some of "
             "the earliest Greek manuscripts do not include it, including Papyrus 66, Papyrus 75, "
@@ -286,12 +290,6 @@ def transform_book(code: str, text: str) -> str:
             "wording. The passage has been read in the church since ancient times. This edition keeps "
             "it because it is in the BSB and in most manuscripts, and sets it in double brackets to "
             "show the manuscript difference."
-        )
-        notice_7 = "\\tn Some of the earliest manuscripts do not include 7:53–8:11."
-        text = text.replace(
-            old_c8,
-            "\\c 8\n" + notice_7 + "\n\\s1 The Woman Caught in Adultery",
-            1,
         )
         old_11 = (
             "\\p \\wj “Then neither do I condemn you,”\\wj* Jesus declared. "
@@ -548,16 +546,10 @@ def main() -> None:
 
     for idx, (code, title, chapters) in enumerate(book_infos, start=1):
         parsed, _ = transformed[code]
-        content = generate_content(
-            parsed,
-            display_title=title,
-            shift_first=None if code == "PHP" else set(),
-            book_key=code,
-            book_idx=idx,
-        )
+        expected_labels: list[tuple[int, int]] = []
         start_display = front_count + pages_so_far + 1
         source = OUT_DIR / f"{code}.typ"
-        source.write_text(
+        prefix = (
             '#import "../../src/treveris.typ": *\n'
             "#show: doc => {\n"
             f"  counter(page).update({start_display})\n"
@@ -569,11 +561,29 @@ def main() -> None:
             "}\n"
             f"#metadata((book: {typst_str(title)}, bookidx: {idx}, opening: true))\n"
             f"#heading(level: 1, outlined: true, bookmarked: true)[{esc(title)}]\n"
-            + content,
-            encoding="utf-8",
         )
+        content = generate_content(
+            parsed,
+            display_title=title,
+            book_key=code,
+            book_idx=idx,
+            label_log=expected_labels,
+        )
+        source.write_text(prefix + content, encoding="utf-8")
         pdf = PDF_DIR / f"{code}.pdf"
         compile_typst(source, pdf)
+        nudges = find_verse_label_nudges(pdf, expected_labels)
+        if nudges:
+            content = generate_content(
+                parsed,
+                display_title=title,
+                shift_counts=nudges,
+                book_key=code,
+                book_idx=idx,
+            )
+            source.write_text(prefix + content, encoding="utf-8")
+            compile_typst(source, pdf)
+        verify_margin_labels(pdf, expected_labels)
         with fitz.open(pdf) as d:
             page_count = d.page_count
             toc = d.get_toc()
@@ -591,7 +601,8 @@ def main() -> None:
             chapter_pages[(code, n)] = start_display + chap_local[n] - 2
         book_pdfs.append(pdf)
         pages_so_far += page_count
-        print(f"Wrote {code}: {page_count} pages (starts at page {start_display})")
+        nudge_note = f", nudged {len(nudges)} labels" if nudges else ""
+        print(f"Wrote {code}: {page_count} pages (starts at page {start_display}{nudge_note})")
 
     # 3. Merge front matter and all books, replace contents links with real
     #    internal links, add the outline, and save the proof.

@@ -265,18 +265,25 @@
   str(n),
 )
 
-// When two verses begin on the same line, the first number is nudged left so
-// the pair reads "3 4" left to right (the generator finds these pairs).
+// When two or more verses begin on the same line, each earlier number is
+// nudged left by one slot so the group reads left to right (build_nt.py finds
+// these groups from a draft layout and passes the slot count).
 #let vn-shift = 3.4mm
 
-#let vn(n, chap: none, nudge: false) = context {
-  let pos = here().position()
-  let pg = counter(page).get().first()
-  // Inside/outside margins follow the physical page side.  Remove the
-  // displayed-page offset so margin numbers stay on the correct edge.
-  let phys = pg - page-offset-state.get()
-  let text-left = if calc.odd(phys) { margin-inside } else { margin-outside }
-  box(width: 0pt, height: 0pt, {
+// The tiny box keeps the marker on the line where the verse text starts.  A
+// zero-width marker at a line break can be placed on the previous line, and
+// here() then reports the previous line's x, which throws the margin label a
+// full measure off the page.  Keeping the context inside the box makes
+// here().position() read the box's final position; the negative space cancels
+// the box so the text measure does not change.
+#let vn(n, chap: none, nudge: 0) = {
+  box(width: 0.01pt, height: 0.01pt, context {
+    let pos = here().position()
+    let pg = counter(page).get().first()
+    // Inside/outside margins follow the physical page side.  Remove the
+    // displayed-page offset so margin numbers stay on the correct edge.
+    let phys = pg - page-offset-state.get()
+    let text-left = if calc.odd(phys) { margin-inside } else { margin-outside }
     if chap != none {
       // The chapter number takes the margin slot where verse 1 would sit.
       place(
@@ -285,7 +292,7 @@
         box(width: chap-width, align(right, chap-text(chap))),
       )
     } else {
-      let dx = if nudge { -vn-shift } else { 0mm }
+      let dx = -vn-shift * nudge
       place(
         bottom + left,
         dx: text-left - pos.x - vn-right - vn-width + dx,
@@ -293,6 +300,7 @@
       )
     }
   })
+  h(-0.01pt)
 }
 
 // ---------- Inline helpers ----------

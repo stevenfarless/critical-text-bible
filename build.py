@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from generate import write_build  # noqa: E402
+from margin_audit import find_verse_label_nudges, verify_margin_labels  # noqa: E402
 
 TYPST = ROOT / "bin" / "typst"
 FONTS = ROOT / "fonts"
@@ -53,10 +54,18 @@ def main() -> None:
     if not FONTS.exists():
         raise SystemExit(f"Fonts folder not found at {FONTS}.")
 
-    roots = write_build(ROOT)
+    php_labels: list[tuple[int, int]] = []
+    roots = write_build(ROOT, php_labels=php_labels)
+    php_output = ROOT / "philippians-treveris-proof.pdf"
+    compile_pdf(roots["philippians"], php_output)
+    nudges = find_verse_label_nudges(php_output, php_labels)
+    if nudges:
+        roots = write_build(ROOT, php_shift_counts=nudges)
+        compile_pdf(roots["philippians"], php_output)
+    verify_margin_labels(php_output, php_labels)
+    print(f"Wrote {php_output.relative_to(ROOT)}")
 
     jobs = [
-        ("philippians", ROOT / "philippians-treveris-proof.pdf"),
         ("psalm1", ROOT / "psalm1-proof.pdf"),
     ]
     for name, output in jobs:
