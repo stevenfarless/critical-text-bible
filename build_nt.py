@@ -647,7 +647,7 @@ def main() -> None:
             encoding="utf-8",
         )
         compile_typst(source, pdf)
-        verify_margin_labels(pdf, expected_labels)
+        verify_margin_labels(pdf, expected_labels, book_code=code)
         stats = {"margin": len(expected_labels), "inline": 0}
         with fitz.open(pdf) as d:
             page_count = d.page_count
