@@ -37,8 +37,9 @@ The landing page is at <https://stevenfarless.github.io/critical-text-bible/>.
 
 ## Layout and typography
 
-- Trim size: 5.5 × 8.5 in (140 × 216 mm)
+- Proof page size: 140 × 216 mm (5.512 × 8.504 in); the print trim size is not yet decided
 - Margins: inside 19 mm, outside 21 mm, top 18 mm, bottom 17 mm; measure 100 mm
+- Printing is on hold until the text block and layout are final. Do not make printer-margin or trim-size versions yet.
 - Body text: 10 pt on 13 pt, justified
 - Inks: black `#000000` for body text and footnotes; deep red `#A6192E` for verse and chapter numbers, running heads, links, and display headings
 - Bracketed text: dark gray `#333333`, inside double brackets, for restored verses and major bracketed passages
