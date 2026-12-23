@@ -356,8 +356,24 @@
 // and an inner white keyline.  It replaces the sampler's cut ornament but keeps
 // its square footprint inside the three-line space.
 #let dc-letter(letter, size-box: dc-box) = context {
-  let size = dc-letter-size(letter, size-box: size-box)
-  box(width: size-box, height: size-box, fill: red, {
+  // Opening quotes sit in the text block just before the red initial; only the
+  // first real letter goes inside the red box.
+  let raw = if type(letter) == str { letter } else { to-string(letter) }
+  let glyphs = raw.clusters()
+  let core = if glyphs.len() > 0 { glyphs.last() } else { raw }
+  let lead = if glyphs.len() > 1 { glyphs.slice(0, glyphs.len() - 1).join() } else { "" }
+  let size = dc-letter-size(core, size-box: size-box)
+  let quote-text(it) = text(
+    font: font-body,
+    size: 22pt,
+    fill: ink,
+    top-edge: "bounds",
+    bottom-edge: "bounds",
+    it,
+  )
+  let quote-w = if lead != "" { measure(quote-text(lead)).width } else { 0pt }
+  let quote-gap = if lead != "" { 1.5pt } else { 0pt }
+  let initial = box(width: size-box, height: size-box, fill: red, {
     place(center + horizon, text(
       font: font-drop,
       weight: "bold",
@@ -365,13 +381,19 @@
       size: size,
       top-edge: "bounds",
       bottom-edge: "bounds",
-      letter,
+      core,
     ))
     place(center + horizon, rect(
       width: size-box - 3.4pt,
       height: size-box - 3.4pt,
       stroke: 0.5pt + paper,
     ))
+  })
+  box(width: quote-w + quote-gap + size-box, height: size-box, {
+    if lead != "" {
+      place(top + left, dy: 1.5pt, quote-text(lead))
+    }
+    place(top + left, dx: quote-w + quote-gap, initial)
   })
 }
 

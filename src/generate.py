@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 from usfm import parse_usfm
@@ -175,10 +176,21 @@ def gen_qr(tokens, chap: int | None = None):
     return "#h(1fr)" + "".join(parts), chap_box[0] is None
 
 
+def is_opening_punct(ch: str) -> bool:
+    """Opening quotes and brackets that must not become the drop cap."""
+    return ch in '"\'‘“([{' or unicodedata.category(ch) in ("Pi", "Ps")
+
+
 def remove_first_letter(tokens, chap=None):
-    """Remove the first letter of the first word; return (letter, tokens, chap_used)."""
+    """Remove the first real letter; keep opening punctuation with the initial.
+
+    Returns (letter, tokens, chap_used).  If a chapter starts with an opening
+    quote, the quote is returned before the letter (for example ``“D``) so the
+    stylesheet can hang it outside the drop-cap box and show the real letter.
+    """
     chap_box = [chap]
     found = [None]
+    lead = []
 
     def walk(toks):
         out = []
@@ -190,14 +202,15 @@ def remove_first_letter(tokens, chap=None):
             if kind == "text":
                 s = t["text"]
                 k = 0
-                while k < len(s) and s[k].isspace():
+                while k < len(s) and (s[k].isspace() or is_opening_punct(s[k])):
+                    if not s[k].isspace():
+                        lead.append(s[k])
                     k += 1
                 if k >= len(s):
-                    out.append(t)
                     continue
-                letter = s[k]
+                core = s[k]
                 rest = s[k + 1:]
-                found[0] = letter
+                found[0] = "".join(lead) + core
                 if rest:
                     nt = dict(t)
                     nt["text"] = rest
