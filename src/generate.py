@@ -6,6 +6,8 @@ from pathlib import Path
 
 from usfm import parse_usfm
 
+EDITION_TITLE = "The Critical Text Bible with Integrated and Footnoted Variants"
+
 TYPST_SPECIAL = set("\\#$*_[]@<>~`;")
 
 # Two verses can start on the same typeset line.  Then both margin numbers
@@ -64,7 +66,7 @@ def plain_text(tokens) -> str:
         kind = t["type"]
         if kind == "text":
             out.append(t["text"])
-        elif kind in ("add", "wj", "span", "ref"):
+        elif kind in ("add", "wj", "span", "ref", "bracket"):
             out.append(plain_text(t.get("inlines", t.get("display", []))))
         elif kind == "footnote":
             pass
@@ -124,6 +126,8 @@ def gen_inline(tokens, chap: int | None = None):
                 out.append(f"#add[{walk(t['inlines'])}]")
             elif kind == "wj":
                 out.append(f"#wj[{walk(t['inlines'])}]")
+            elif kind == "bracket":
+                out.append(f"#bracketed[[[{walk(t['inlines'])}]]]")
             elif kind == "span":
                 out.append(walk(t["inlines"]))
             elif kind == "ref":
@@ -198,7 +202,7 @@ def remove_first_letter(tokens, chap=None):
                     nt = dict(t)
                     nt["text"] = rest
                     out.append(nt)
-            elif kind in ("add", "wj", "span", "ref"):
+            elif kind in ("add", "wj", "span", "ref", "bracket"):
                 key = "display" if kind == "ref" else "inlines"
                 new_children, used = walk(t[key])
                 nt = dict(t)
@@ -559,13 +563,13 @@ def write_build(project: Path):
     (build / "philippians.typ").write_text(
         '#import "../src/treveris.typ": *\n'
         '#show: treveris-book.with(running-title: "Philippians", '
-        'pdf-title: "Philippians — Berean Standard Bible (Treveris-style proof)")\n'
+        f'pdf-title: "Philippians — {EDITION_TITLE} (Treveris-style proof)")\n'
         '#include "philippians-content.typ"\n',
         encoding="utf-8",
     )
 
-    # Psalm 1 is the proof page. BSB Psalm 1 has no superscription or Selah,
-    # so Psalm 3 is added as a second feature page for those markers.
+    # Psalm 1 is the proof page. Psalm 1 in the base text has no superscription
+    # or Selah, so Psalm 3 is added as a second feature page for those markers.
     psa = parse_usfm(project / "usfm" / "PSA.usfm", chapters=[1, 3])
     psa_content = generate_content(
         psa,
@@ -576,7 +580,7 @@ def write_build(project: Path):
     (build / "psalm1.typ").write_text(
         '#import "../src/treveris.typ": *\n'
         '#show: treveris-book.with(running-title: "Psalms", '
-        'pdf-title: "Psalm 1 — Berean Standard Bible (Treveris-style proof, with Psalm 3 feature page)")\n'
+        f'pdf-title: "Psalm 1 — {EDITION_TITLE} (Treveris-style proof, with Psalm 3 feature page)")\n'
         '#include "psalm1-content.typ"\n',
         encoding="utf-8",
     )

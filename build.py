@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Rebuild the Treveris-style BSB proof PDFs.
+"""Rebuild the Treveris-style proof PDFs.
+
+The edition is The Critical Text Bible with Integrated and Footnoted Variants.
 
     python3 build.py            # write PDFs
     python3 build.py --preview  # also render page PNGs into preview/

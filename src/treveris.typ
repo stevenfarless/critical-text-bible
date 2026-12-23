@@ -1,12 +1,16 @@
-// Treveris-inspired BSB proof stylesheet.
+// Treveris-inspired proof stylesheet for The Critical Text Bible with
+// Integrated and Footnoted Variants.
 // All measures are in millimetres / points at the top of this file so that a
 // style tweak is one edit plus one rebuild.
 #import "droplet/lib.typ": dropcap
+
+#let edition-title = "The Critical Text Bible with Integrated and Footnoted Variants"
 
 // ---------- Inks, type and page geometry ----------
 #let ink = rgb("#000000")
 #let red = rgb("#A6192E")
 #let caption-gray = rgb("#7a7a7a")
+#let bracket-gray = rgb("#333333")
 #let paper = rgb("#ffffff")
 #let font-body = "Gentium Book Plus"
 #let font-head = "EB Garamond"
@@ -119,7 +123,7 @@
 
 // ---------- Document wrapper ----------
 #let treveris-book(running-title: "", pdf-title: "", body) = {
-  set document(title: pdf-title, author: "Berean Standard Bible (public domain)")
+  set document(title: pdf-title, author: edition-title)
   set page(
     width: page-w,
     height: page-h,
@@ -219,6 +223,9 @@
 #let xref(body) = body
 #let fqa(body) = emph(body)
 #let noteref(body) = text(fill: red, weight: "medium", body)
+
+// Missing-verse text: double brackets in a very dark gray, still easy to read.
+#let bracketed(body) = text(fill: bracket-gray, body)
 
 // ---------- Title and headings ----------
 #let book-title(body) = block(above: 0pt, below: 14pt, width: 100%, sticky: true, {

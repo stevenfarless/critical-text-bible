@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from generate import generate_content  # noqa: E402
+from generate import EDITION_TITLE, generate_content  # noqa: E402
 from usfm import parse_usfm  # noqa: E402
 
 TYPST = ROOT / "bin" / "typst"
@@ -36,7 +36,7 @@ def make_source() -> Path:
     source.write_text(
         '#import "../src/treveris.typ": *\n'
         '#show: treveris-book.with(running-title: "Psalms", '
-        'pdf-title: "Psalms — Berean Standard Bible (Treveris-style proof)")\n'
+        f'pdf-title: "Psalms — {EDITION_TITLE} (Treveris-style proof)")\n'
         '#include "psalms-full-content.typ"\n',
         encoding="utf-8",
     )

@@ -1,4 +1,4 @@
-"""Small USFM reader for the BSB proof.
+"""Small USFM reader for the critical-text proof.
 
 It handles the markers used by Philippians and Psalms and the wider set named
 in spec.md.  The output is plain JSON-able data; no Typst lives here.
@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-INLINE_SPANS = {"add", "wj", "nd", "qt", "qs", "bk", "tl", "sig", "rq", "w"}
+INLINE_SPANS = {"add", "wj", "nd", "qt", "qs", "bk", "tl", "sig", "rq", "w", "brk"}
 NOTE_BOUNDARY = re.compile(r"\\(f\*|fqa\*?|fr|ft|fv)(?![a-z])")
 MARKER = re.compile(r"\\([a-z0-9]+)(\*?)")
 
@@ -92,6 +92,8 @@ def parse_inlines(s: str) -> list:
                 out.append({"type": "add", "inlines": child})
             elif marker in ("wj", "w"):
                 out.append({"type": "wj", "inlines": child})
+            elif marker == "brk":
+                out.append({"type": "bracket", "inlines": child})
             else:
                 out.append({"type": "span", "marker": marker, "inlines": child})
             continue
