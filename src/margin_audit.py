@@ -28,6 +28,13 @@ REGRESSION_CASES = {
     "ROM": {16: (23, 24)},
 }
 
+# These verse starts are expected to share one printed baseline while keeping
+# both numbers in the margin.  In particular, Mark 15:43 begins on the same
+# line where 15:42 ends; its number belongs beside 42 in the margin.
+SAME_BASELINE_CASES = {
+    "MRK": {15: ((42, 43),)},
+}
+
 
 def _span_color(span) -> tuple[float, float, float]:
     return tuple(round(c, 2) for c in span["color"])
@@ -323,8 +330,12 @@ def find_verse_label_nudges(
     return nudges
 
 
-def verify_margin_labels(pdf_path: Path, expected: list[tuple[int, int]]) -> None:
-    """Fail if a margin label is missing, off page, or overlaps (margin-only build)."""
+def verify_margin_labels(
+    pdf_path: Path,
+    expected: list[tuple[int, int]],
+    book_code: str | None = None,
+) -> None:
+    """Fail if a margin label is missing, off page, overlaps, or breaks a fixture."""
     labels = _checked_labels(pdf_path, expected)
     for group in _baseline_groups(labels):
         if len(group) < 2:
@@ -337,6 +348,25 @@ def verify_margin_labels(pdf_path: Path, expected: list[tuple[int, int]]) -> Non
                     f"{pdf_path.name}: overlapping verse labels "
                     f"{left['number']} and {right['number']} on page {left['page']}"
                 )
+
+    if book_code in SAME_BASELINE_CASES:
+        indices = {key: idx for idx, key in enumerate(expected)}
+        for chapter, groups in SAME_BASELINE_CASES[book_code].items():
+            for verses in groups:
+                keys = [(chapter, verse) for verse in verses]
+                missing = [key for key in keys if key not in indices]
+                if missing:
+                    raise SystemExit(
+                        f"{pdf_path.name}: same-baseline regression verses missing: {missing}"
+                    )
+                group = [labels[indices[key]] for key in keys]
+                if max(label["baseline"] for label in group) - min(
+                    label["baseline"] for label in group
+                ) > BASELINE_TOLERANCE:
+                    refs = ", ".join(f"{ch}:{v}" for ch, v in keys)
+                    raise SystemExit(
+                        f"{pdf_path.name}: expected {refs} to share a margin baseline"
+                    )
 
 
 def verify_verse_labels(
