@@ -111,10 +111,10 @@ def gen_inline(tokens, chap: int | None = None):
         c = chap_box[0]
         if c is not None:
             chap_box[0] = None
-            return f"#vn({n}, chap: {c})"
+            return f"#vn({n}, chap: {c});"
         if (CURRENT_CHAPTER[0], n) in SHIFT_ACTIVE[0]:
-            return f"#vn({n}, nudge: true)"
-        return f"#vn({n})"
+            return f"#vn({n}, nudge: true);"
+        return f"#vn({n});"
 
     def walk(toks) -> str:
         out = []
@@ -123,17 +123,17 @@ def gen_inline(tokens, chap: int | None = None):
             if kind == "text":
                 out.append(esc(t["text"]))
             elif kind == "add":
-                out.append(f"#add[{walk(t['inlines'])}]")
+                out.append(f"#add[{walk(t['inlines'])}];")
             elif kind == "wj":
-                out.append(f"#wj[{walk(t['inlines'])}]")
+                out.append(f"#wj[{walk(t['inlines'])}];")
             elif kind == "bracket":
-                out.append(f"#bracketed[[[{walk(t['inlines'])}]]]")
+                out.append(f"#bracketed[[[{walk(t['inlines'])}]]];")
             elif kind == "span":
                 out.append(walk(t["inlines"]))
             elif kind == "ref":
-                out.append(f"#xref[{walk(t['display'])}]")
+                out.append(f"#xref[{walk(t['display'])}];")
             elif kind == "footnote":
-                out.append(f"#footnote[{gen_note(t['note'])}]")
+                out.append(f"#footnote[{gen_note(t['note'])}];")
             elif kind == "verse":
                 out.append(verse(t["number"]))
             else:
@@ -164,11 +164,11 @@ def gen_qr(tokens, chap: int | None = None):
             c = chap_box[0]
             if c is not None:
                 chap_box[0] = None
-                parts.append(f"#vn({t['number']}, chap: {c})")
+                parts.append(f"#vn({t['number']}, chap: {c});")
             elif (CURRENT_CHAPTER[0], t["number"]) in SHIFT_ACTIVE[0]:
-                parts.append(f"#vn({t['number']}, nudge: true)")
+                parts.append(f"#vn({t['number']}, nudge: true);")
             else:
-                parts.append(f"#vn({t['number']})")
+                parts.append(f"#vn({t['number']});")
         else:
             buf.append(t)
     flush()
@@ -224,12 +224,13 @@ def line_markup(ev, chap=None):
         return gen_qr(ev["inlines"], chap)
     markup, used = gen_inline(ev["inlines"], chap)
     if style == "q2":
-        markup = "#h(3.5mm)" + markup
+        markup = "#h(3.5mm);" + markup
     return markup, used
 
 
 def generate_content(book: dict, *, display_title: str | None = None,
-                     pagebreak_before_chapters=None, shift_first=None) -> str:
+                     pagebreak_before_chapters=None, shift_first=None,
+                     book_key: str | None = None, book_idx: int = 0) -> str:
     events = book["events"]
     CURRENT_CHAPTER[0] = 1
     # SHIFT_FIRST lists Philippians verse pairs only; another book must not
@@ -283,7 +284,16 @@ def generate_content(book: dict, *, display_title: str | None = None,
             seen_chapter = True
             if fresh:
                 lines.append("#pagebreak()")
-            lines.append(f"#chapter-start({n}, fresh: {str(fresh).lower()})")
+            if book_key is not None:
+                label = f"chap_{book_key}_{n}"
+                lines.append(f"#anchor({typst_str(label)}) <{label}>")
+                lines.append(f"#heading(level: 2, outlined: true, bookmarked: true)[Chapter {n}]")
+                lines.append(
+                    f"#chapter-start({n}, fresh: {str(fresh).lower()}, "
+                    f"book: {typst_str(book_key)}, bookidx: {book_idx})"
+                )
+            else:
+                lines.append(f"#chapter-start({n}, fresh: {str(fresh).lower()})")
             pending_chap = n
             pending_drop = True
             just_after_heading = False
@@ -296,7 +306,13 @@ def generate_content(book: dict, *, display_title: str | None = None,
             body, _ = gen_inline(ev["inlines"])
             lines.append(f"#{fn}[{body}]")
             if ev["level"] == 1:
-                lines.append(f"#metadata((section: {typst_str(plain_text(ev['inlines']))}))")
+                if book_key is not None:
+                    lines.append(
+                        f"#metadata((section: {typst_str(plain_text(ev['inlines']))}, "
+                        f"book: {typst_str(book_key)}, bookidx: {book_idx}))"
+                    )
+                else:
+                    lines.append(f"#metadata((section: {typst_str(plain_text(ev['inlines']))}))")
             just_after_heading = True
             prev = "heading"
             prev_dc_only = False
@@ -417,7 +433,7 @@ def generate_content(book: dict, *, display_title: str | None = None,
                     else:
                         body1, used1 = gen_inline(first_tokens, pending_chap)
                         if first_style == "q2":
-                            body1 = "#h(3.5mm)" + body1
+                            body1 = "#h(3.5mm);" + body1
                     if used1:
                         pending_chap = None
                     body2, used2 = line_markup(first3[1], pending_chap)

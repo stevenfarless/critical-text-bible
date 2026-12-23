@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""Build the full New Testament proof with linked contents and footnotes.
+
+    python3 build_nt.py
+
+Inputs:  usfm/nt/bsb/*.usfm, fonts/, src/treveris.typ, src/generate.py
+Output:  new-testament-proof.pdf (also copied to docs/ for GitHub Pages)
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from generate import EDITION_TITLE, esc, generate_content, typst_str  # noqa: E402
+from usfm import parse_usfm  # noqa: E402
+
+BSB = ROOT / "usfm" / "nt" / "bsb"
+OUT_DIR = ROOT / "build" / "nt"
+PDF_DIR = OUT_DIR / "pdf"
+TYPST = ROOT / "bin" / "typst"
+FONTS = ROOT / "fonts"
+OUTPUT = ROOT / "new-testament-proof.pdf"
+DOCS = ROOT / "docs"
+LINK_BASE = "https://ctb.invalid/"
+
+NT_BOOKS = [
+    "MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH",
+    "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS",
+    "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV",
+]
+
+# Verses missing from the BSB verse numbering.  The wording follows the BSB
+# footnotes / MSB (Majority) text, set in dark-gray double brackets.
+MISSING_SINGLE = {
+    ("MAT", 17, 21): r"\wj But this kind does not come out except by prayer and fasting.”\wj*",
+    ("MAT", 18, 11): r"\wj For the Son of Man came to save the lost.\wj*",
+    ("MAT", 23, 14): r"\wj Woe to you, scribes and Pharisees, you hypocrites! You defraud widows of their houses, and for a show make lengthy prayers. Therefore you will receive greater condemnation.\wj*",
+    ("MRK", 7, 16): r"\wj If anyone has ears to hear, let him hear.”\wj*",
+    ("MRK", 9, 44): r"\wj where ‘their worm never dies, and the fire is never quenched.’\wj*",
+    ("MRK", 9, 46): r"\wj where ‘their worm never dies, and the fire is never quenched.’\wj*",
+    ("MRK", 11, 26): r"\wj But if you \add do\add* not forgive, neither \add will\add* your Father in heaven forgive your trespasses.”\wj*",
+    ("MRK", 15, 28): r"So the Scripture was fulfilled that says, “And He was numbered with \add the\add* transgressors.”",
+    ("LUK", 17, 36): r"Two men will be in the field. One will be taken and the other left.",
+    ("LUK", 23, 17): r"Now \add Pilate\add* was obligated to release to \add the people\add* one \add prisoner\add* at \add the\add* feast.",
+    ("JHN", 5, 4): r"For from time to time an angel descended into the pool and stirred the water. As soon as it was stirred, the first to enter \add the pool\add* would be healed of his disease.",
+    ("ACT", 8, 37): r"And Philip said, “If you believe with all your heart, you may be baptized.” The eunuch replied, “I believe that Jesus Christ is the Son of God.”",
+    ("ACT", 15, 34): r"Silas, however, decided to remain there.",
+    ("ACT", 24, 7): r"But Lysias the commander came with great force and took him out of our hands, ordering his accusers to come before you.",
+    ("ACT", 28, 29): r"Then when he had said this, the Jews went away, disputing sharply among themselves.",
+    ("ROM", 16, 24): r"\add May\add* the grace of our Lord Jesus Christ \add be\add* with you all. Amen.",
+}
+
+ROMANS_14_DOXOLOGY = (
+    r"Now to Him who is able to strengthen you by my gospel and by the proclamation of Jesus Christ, "
+    r"according to \add the\add* revelation of \add the\add* mystery concealed for ages past "
+    r"\v 25 but now revealed \add and\add* made known through the writings of the prophets by \add the\add* "
+    r"command of the eternal God, in order to lead all nations to the obedience \add that comes from\add* faith — "
+    r"\v 26 \add to the\add* only wise God \add be\add* glory forever through Jesus Christ! Amen."
+)
+
+FN_RE = re.compile(r"\\f\s+\+?.*?\\f\*", re.S)
+
+
+def chapter_span(text: str, ch: int) -> tuple[int, int]:
+    m = re.search(rf"\\c {ch}\b", text)
+    if not m:
+        raise ValueError(f"chapter {ch} not found")
+    start = m.end()
+    nxt = re.search(rf"\\c {ch + 1}\b", text[start:])
+    end = start + nxt.start() if nxt else len(text)
+    return start, end
+
+
+def remove_notes(body: str, predicate) -> str:
+    return FN_RE.sub(lambda m: "" if predicate(m.group(0)) else m.group(0), body)
+
+
+def insert_missing(body: str, v: int, ins: str) -> str:
+    m = re.search(rf"\\v {v + 1}\b", body)
+    if not m:
+        raise ValueError(f"next verse {v + 1} not found")
+    pos = m.start()
+    pre = body[:pos]
+    prev_m = re.search(rf"\\v {v - 1}\b", pre)
+    tail = pre[prev_m.start():] if prev_m else pre
+    sec = tail.rfind("\n\\s1 ")
+    if sec != -1:
+        idx = (prev_m.start() if prev_m else 0) + sec
+        # Insert at the end of the previous section, before the next heading.
+        return body[:idx] + " " + ins.strip() + body[idx:]
+    # Insert just before the next verse marker, inside its paragraph.
+    return body[:pos] + ins + body[pos:]
+
+
+def transform_book(code: str, text: str) -> str:
+    if code == "JHN":
+        # Keep the verse 3 variant note; the verse 4 text moves to its own
+        # bracketed verse below.
+        def trim_jhn(m):
+            if "awaiting the moving" in m.group(0):
+                return r"\f + \fr 5:3 \ft BYZ and TR include \fqa awaiting the moving of the waters\f*"
+            return m.group(0)
+
+        text = FN_RE.sub(trim_jhn, text)
+
+    if code == "PHP":
+        old = (
+            r"I can do all things through \add Christ\add* who gives me strength."
+            r"\f + \fr 4:13 \ft NA, SBL, NE, and WH \fqa in the One who gives me strength. "
+            r"\ft BYZ and TR \fqa in Christ who gives me strength.\f*"
+        )
+        new = (
+            r"I can do all things in the One who gives me strength."
+            r"\f + \fr 4:13 \ft BYZ and TR \fqa in Christ who gives me strength.\f*"
+        )
+        if old not in text:
+            raise ValueError("Philippians 4:13 source text did not match")
+        text = text.replace(old, new, 1)
+
+    for (b, ch, v), verse_text in MISSING_SINGLE.items():
+        if b != code:
+            continue
+        start, end = chapter_span(text, ch)
+        body = text[start:end]
+        body = remove_notes(body, lambda n, v=v: bool(re.search(rf"\\fv {v}\\fv\*", n)))
+        ins = (
+            f"\\v {v} \\brk {verse_text}\\brk*"
+            f"\\f + \\fr {ch}:{v} \\ft Some manuscripts include verse {v}; "
+            "the earliest manuscripts do not.\\f* "
+        )
+        body = insert_missing(body, v, ins)
+        body = re.sub(r"[ \t]{2,}", " ", body)
+        text = text[:start] + body + text[end:]
+
+    if code == "ROM":
+        # Verses 24–26 are absent from Romans 14 in the BSB; insert the
+        # bracketed doxology at the end of chapter 14 with its footnote.
+        start, end = chapter_span(text, 14)
+        body = text[start:end]
+        body = remove_notes(
+            body,
+            lambda n: "place the text of" in n and "16:25" in n,
+        )
+        body = body.rstrip() + (
+            "\n\\s1 Doxology\n"
+            "\\r (\\ref Jude 1:24–25|JUD 24-25\\ref*)\n"
+            "\\p \\v 24 \\brk " + ROMANS_14_DOXOLOGY + "\\brk*"
+            "\\f + \\fr 14:26 \\ft Some manuscripts place Romans 16:25–27 here; "
+            "the earliest manuscripts do not include them at this point.\\f*\n"
+        )
+        text = text[:start] + body + text[end:]
+
+    return text
+
+
+def contents_line(code: str, title: str, chapters: list[int]) -> str:
+    out = [
+        "#block(above: 4.5pt, below: 0pt, width: 100%, {",
+        "  set par(justify: false, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
+        f'  link("{LINK_BASE}book/{code}")[#text(font: font-head, size: 10pt, fill: red, weight: "medium", smallcaps({typst_str(title)}))]',
+        "  h(2mm)",
+    ]
+    for n in chapters:
+        out.append(f'  link("{LINK_BASE}chap/{code}/{n}")[#text(font: font-head, size: 8pt)[{n}]]')
+        out.append("  h(0.6mm)")
+    out.append("})")
+    return "\n".join(out)
+
+
+def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
+    lines = [
+        "#v(42mm)",
+        "#block(above: 0pt, below: 0pt, width: 100%, {",
+        "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
+        '  align(center, text(font: font-head, size: 19pt, fill: red, weight: "medium", tracking: 0.4pt, smallcaps("The Critical Text Bible")))',
+        "  v(3mm)",
+        '  align(center, text(font: font-head, size: 11.5pt, fill: ink, style: "italic")[with Integrated and Footnoted Variants])',
+        "  v(22mm)",
+        '  align(center, text(font: font-head, size: 15pt, fill: red, weight: "medium", tracking: 0.5pt, smallcaps("The New Testament")))',
+        "})",
+        "#pagebreak()",
+        "#block(above: 6pt, below: 10pt, width: 100%, {",
+        "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
+        '  align(center, text(font: font-head, size: 14pt, fill: red, weight: "medium", smallcaps("Contents")))',
+        "})",
+        "#block(above: 2pt, below: 10pt, width: 100%, {",
+        "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
+        f'  align(center, link("{LINK_BASE}testament/NT")[#text(font: font-head, size: 10pt, fill: red, weight: "medium", smallcaps("The New Testament"))])',
+        "})",
+    ]
+    for code, title, chapters in book_infos:
+        lines.append(contents_line(code, title, chapters))
+    lines += [
+        "#pagebreak()",
+        "#v(62mm)",
+        "#block(above: 0pt, below: 0pt, width: 100%, {",
+        "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
+        '  align(center, text(font: font-head, size: 22pt, fill: red, weight: "medium", tracking: 0.6pt, smallcaps("The New Testament")))',
+        "})",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def compile_typst(source: Path, output: Path) -> None:
+    cmd = [
+        str(TYPST), "compile", "--root", str(ROOT), "--font-path", str(FONTS),
+        str(source), str(output),
+    ]
+    result = subprocess.run(cmd, cwd=ROOT)
+    if result.returncode != 0:
+        raise SystemExit(result.returncode)
+
+
+def main() -> None:
+    if not TYPST.exists():
+        raise SystemExit(f"Typst not found at {TYPST}. Restore bin/typst.")
+    if not FONTS.exists():
+        raise SystemExit(f"Fonts folder not found at {FONTS}.")
+
+    import fitz  # PyMuPDF
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    PDF_DIR.mkdir(exist_ok=True)
+    DOCS.mkdir(exist_ok=True)
+
+    book_infos: list[tuple[str, str, list[int]]] = []
+    transformed: dict[str, tuple[dict, str]] = {}
+
+    for code in NT_BOOKS:
+        src = BSB / f"{code}.usfm"
+        raw = transform_book(code, src.read_text(encoding="utf-8"))
+        out_path = OUT_DIR / f"{code}.usfm"
+        out_path.write_text(raw, encoding="utf-8")
+        parsed = parse_usfm(out_path)
+        title = parsed["title"]
+        chapters = sorted(e["number"] for e in parsed["events"] if e["type"] == "chapter")
+        book_infos.append((code, title, chapters))
+        transformed[code] = (parsed, title)
+
+    # 1. Front matter (title page, linked contents, testament page).
+    front_source = OUT_DIR / "00-front.typ"
+    front_source.write_text(
+        '#import "../../src/treveris.typ": *\n'
+        "#show: doc => treveris-book.with(\n"
+        '  running-title: "",\n'
+        f'  pdf-title: {typst_str(EDITION_TITLE + " — New Testament (Treveris-style proof)")},\n'
+        ")(doc)\n"
+        + front_matter(book_infos),
+        encoding="utf-8",
+    )
+    front_pdf = PDF_DIR / "00-front.pdf"
+    compile_typst(front_source, front_pdf)
+    with fitz.open(front_pdf) as d:
+        front_count = d.page_count
+    print(f"Wrote front matter: {front_count} pages")
+
+    # 2. Compile each book on its own, with the page counter shifted to the
+    #    final page number.  Hidden headings record chapter start pages in the
+    #    PDF outline so the combined contents and outline can use them.
+    pages_so_far = 0
+    book_pdfs: list[Path] = []
+    book_pages: dict[str, int] = {}
+    chapter_pages: dict[tuple[str, int], int] = {}
+
+    for idx, (code, title, chapters) in enumerate(book_infos, start=1):
+        parsed, _ = transformed[code]
+        content = generate_content(
+            parsed,
+            display_title=title,
+            shift_first=None if code == "PHP" else set(),
+            book_key=code,
+            book_idx=idx,
+        )
+        start_display = front_count + pages_so_far + 1
+        source = OUT_DIR / f"{code}.typ"
+        source.write_text(
+            '#import "../../src/treveris.typ": *\n'
+            "#show: doc => {\n"
+            f"  counter(page).update({start_display})\n"
+            "  treveris-book.with(\n"
+            f"    running-title: {typst_str(title)},\n"
+            f"    pdf-title: {typst_str(title + ' — ' + EDITION_TITLE + ' (Treveris-style proof)')},\n"
+            f"    page-offset: {start_display - 1},\n"
+            "  )(doc)\n"
+            "}\n"
+            f"#metadata((book: {typst_str(title)}, bookidx: {idx}, opening: true))\n"
+            f"#heading(level: 1, outlined: true, bookmarked: true)[{esc(title)}]\n"
+            + content,
+            encoding="utf-8",
+        )
+        pdf = PDF_DIR / f"{code}.pdf"
+        compile_typst(source, pdf)
+        with fitz.open(pdf) as d:
+            page_count = d.page_count
+            toc = d.get_toc()
+        book_local = None
+        chap_local: dict[int, int] = {}
+        for level, entry_title, page in toc:
+            if level == 1 and entry_title == title:
+                book_local = page
+            elif entry_title.startswith("Chapter "):
+                chap_local[int(entry_title.split()[1])] = page
+        if book_local is None or any(n not in chap_local for n in chapters):
+            raise SystemExit(f"Missing outline entries for {code}: {toc[:8]}")
+        book_pages[code] = start_display + book_local - 2
+        for n in chapters:
+            chapter_pages[(code, n)] = start_display + chap_local[n] - 2
+        book_pdfs.append(pdf)
+        pages_so_far += page_count
+        print(f"Wrote {code}: {page_count} pages (starts at page {start_display})")
+
+    # 3. Merge front matter and all books, replace contents links with real
+    #    internal links, add the outline, and save the proof.
+    merged = fitz.open()
+    with fitz.open(front_pdf) as d:
+        merged.insert_pdf(d)
+    for pdf in book_pdfs:
+        with fitz.open(pdf) as d:
+            merged.insert_pdf(d)
+
+    targets = {"testament/NT": front_count - 1}
+    for code in NT_BOOKS:
+        targets[f"book/{code}"] = book_pages[code]
+        for n in next(ch for c, _, ch in book_infos if c == code):
+            targets[f"chap/{code}/{n}"] = chapter_pages[(code, n)]
+
+    replaced = 0
+    for page_index in range(front_count):
+        page = merged[page_index]
+        for link in list(page.get_links()):
+            uri = link.get("uri", "")
+            if not uri.startswith(LINK_BASE):
+                continue
+            key = uri[len(LINK_BASE):].strip("/")
+            if key not in targets:
+                raise SystemExit(f"Unknown contents link target: {uri}")
+            rect = link["from"]
+            page.delete_link(link)
+            page.insert_link({
+                "kind": fitz.LINK_GOTO,
+                "from": rect,
+                "page": targets[key],
+                "to": fitz.Point(0, 0),
+                "zoom": 0,
+            })
+            replaced += 1
+
+    toc = [[1, "The New Testament", front_count]]
+    for code, title, chapters in book_infos:
+        toc.append([2, title, book_pages[code] + 1])
+        for n in chapters:
+            toc.append([3, f"Chapter {n}", chapter_pages[(code, n)] + 1])
+    merged.set_toc(toc)
+    merged.set_metadata({
+        "title": EDITION_TITLE + " — New Testament (Treveris-style proof)",
+        "author": EDITION_TITLE,
+    })
+    merged.save(OUTPUT)
+    total_pages = merged.page_count
+    merged.close()
+    print(f"Replaced {replaced} contents links; total {total_pages} pages")
+    print(f"Wrote {OUTPUT.relative_to(ROOT)}")
+    published = DOCS / "new-testament-proof.pdf"
+    shutil.copy2(OUTPUT, published)
+    print(f"Wrote {published.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

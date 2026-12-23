@@ -68,23 +68,47 @@
   parts.join(", ")
 }
 
+// An empty metadata anchor holds a stable PDF link target for a label.
+#let anchor(id) = metadata((anchor: id))
+
 // Running heads follow the Treveris sampler: a small neutral caption at top
 // centre, the book with its chapter range at the outer corner, and the current
 // section heading in italic at the inner corner.  Facing pages mirror them.
-#let running-head(running-title) = context {
+#let running-head(running-title, page-offset: 0) = context {
   let pg = counter(page).get().first()
-  // Book opening pages carry the title alone, with no running head.
-  if pg == 1 { return none }
-  let recto = calc.odd(pg)
+  let phys = pg - page-offset
   let metas = query(metadata).filter(m => type(m.value) == dictionary)
+  // Book opening pages carry the title alone, with no running head.
+  if phys == 1 { return none }
+  if metas.any(m => m.value.at("opening", default: false) and m.location().page() == phys) { return none }
+  let recto = calc.odd(pg)
+  // Multi-book documents tag chapter metadata with a book and book index.
+  // Then the running head follows the current book and counts its chapters.
+  let bookmetas = metas.filter(m => "book" in m.value and m.value.at("book", default: "") != "")
+  let multi = bookmetas.len() > 0
   let seen = ()
-  for m in metas {
-    if "chapter" in m.value and m.location().page() <= pg and m.value.chapter not in seen {
-      seen.push(m.value.chapter)
+  let outer-title = running-title
+  let active-idx = none
+  if multi {
+    let mine = bookmetas.filter(m => m.location().page() <= phys)
+    if mine.len() == 0 { return none }
+    let active = mine.at(-1)
+    outer-title = active.value.book
+    active-idx = active.value.bookidx
+    for m in bookmetas {
+      if m.value.bookidx == active-idx and "chapter" in m.value and m.location().page() <= phys and m.value.chapter not in seen {
+        seen.push(m.value.chapter)
+      }
+    }
+  } else {
+    for m in metas {
+      if "chapter" in m.value and m.location().page() <= phys and m.value.chapter not in seen {
+        seen.push(m.value.chapter)
+      }
     }
   }
   let range = chapter-range(seen)
-  let outer = smallcaps[#running-title#if range != "" [ #range]]
+  let outer = smallcaps[#outer-title#if range != "" [ #range]]
   // A section that starts right at the top of this page gives the running head,
   // even when the page did not start a new chapter.  Otherwise use the section
   // that was active when the page began.
@@ -92,11 +116,13 @@
   // Empty section markers come from chapter starts.  Ignore them so a chapter
   // that starts mid-page cannot blank the running head for the text above it.
   let on-page = metas
-    .filter(m => "section" in m.value and m.value.section != "" and m.location().page() == pg)
+    .filter(m => "section" in m.value and m.value.section != "" and m.location().page() == phys)
+    .filter(m => multi == false or m.value.at("bookidx", default: 0) == active-idx)
     .filter(m => locate(m.location()).position().y < top-band)
     .map(m => m.value.section)
   let prev-secs = metas
-    .filter(m => "section" in m.value and m.value.section != "" and m.location().page() < pg)
+    .filter(m => "section" in m.value and m.value.section != "" and m.location().page() < phys)
+    .filter(m => multi == false or m.value.at("bookidx", default: 0) == active-idx)
     .map(m => m.value.section)
   let sec = if on-page.len() > 0 { on-page.at(-1) } else if prev-secs.len() > 0 { prev-secs.at(-1) } else { "" }
   block(above: 0pt, below: 0pt, width: 100%, {
@@ -122,14 +148,14 @@
 }
 
 // ---------- Document wrapper ----------
-#let treveris-book(running-title: "", pdf-title: "", body) = {
+#let treveris-book(running-title: "", pdf-title: "", page-offset: 0, body) = {
   set document(title: pdf-title, author: edition-title)
   set page(
     width: page-w,
     height: page-h,
     margin: (inside: margin-inside, outside: margin-outside, top: margin-top, bottom: margin-bottom),
     binding: left,
-    header: context running-head(running-title),
+    header: context running-head(running-title, page-offset: page-offset),
     header-ascent: 8mm,
     footer: context align(center, text(font: font-head, size: 8.5pt, fill: red, weight: "medium", features: ("onum",), str(counter(page).get().first()))),
     footer-descent: 7.5mm,
@@ -159,12 +185,18 @@
   )
   show footnote.entry: set text(size: note-size, fill: ink)
   show footnote.entry: set par(justify: true, leading: note-leading, spacing: 0pt, first-line-indent: 0pt)
+  // Hidden headings feed the PDF bookmarks and reader outline.
+  show heading: it => none
   body
 }
 
 // ---------- Chapter markers and margin numbers ----------
-#let chapter-start(n, fresh: false) = {
-  metadata((chapter: n, section: "", newchapter: fresh))
+#let chapter-start(n, fresh: false, book: none, bookidx: 0) = {
+  if book != none {
+    metadata((chapter: n, section: "", newchapter: fresh, book: book, bookidx: bookidx))
+  } else {
+    metadata((chapter: n, section: "", newchapter: fresh))
+  }
   counter(footnote).update(0)
 }
 
