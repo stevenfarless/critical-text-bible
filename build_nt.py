@@ -197,61 +197,98 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         '  align(center, text(font: font-head, size: 8.5pt, fill: caption-gray)[Critical-text base · Footnote variants · Restored verse numbers])',
         "})",
         "#pagebreak()",
-        "#v(19mm)",
+        "#metadata((about: true))",
+        "#v(7mm)",
         "#block(above: 0pt, below: 0pt, width: 100%, {",
         "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
         '  align(center, text(font: font-head, size: 15pt, fill: red, weight: "medium", tracking: 0.5pt, smallcaps("About This Edition")))',
         "})",
         "#v(5mm)",
     ]
-    about = [
-        "This New Testament is an enhanced edition based on the Berean Standard Bible (BSB). The BSB is in the public domain and provides the starting text. This is an independent edition, not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition.",
-        "The main text follows a critical-text base. Philippians 4:13 is set to the critical reading (“in the One who gives me strength”), with the Majority Text and Textus Receptus reading in a footnote. The BSB footnotes are retained, and they record many Majority Text and Textus Receptus variants.",
-        "Verse numbers absent from the BSB are restored in dark-gray double brackets. Their wording follows the BSB footnotes or the Majority text, and each note states that the earliest manuscripts do not include the passage.",
-        "Footnote markers link to their notes, and each note number links back to the verse. The contents links to the New Testament, each book, and each chapter, and PDF bookmarks give the same navigation.",
-    ]
-    for i, para in enumerate(about):
-        if i == 1:
-            lines += [
-                "#v(4.5mm)",
-                "#block(above: 0pt, below: 0pt, width: 100%, {",
-                "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
-                '  text(font: font-head, size: 10.5pt, fill: red, weight: "medium", smallcaps("What this edition adds"))',
-                "})",
-                "#v(4mm)",
-            ]
-        elif i > 1:
-            lines.append("#v(4.2mm)")
-        lines += [
+
+    def about_heading(text, top=4.5):
+        if top:
+            lines.append(f"#v({top}mm)")
+        lines.extend([
+            "#block(above: 0pt, below: 0pt, width: 100%, {",
+            "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
+            f'  text(font: font-head, size: 10.5pt, fill: red, weight: "medium", smallcaps("{text}"))',
+            "})",
+            "#v(4mm)",
+        ])
+
+    def about_para(text, gap=0, italic_gray=False):
+        if gap:
+            lines.append(f"#v({gap}mm)")
+        lines.extend([
             "#block(above: 0pt, below: 0pt, width: 100%, {",
             "  set par(justify: true, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
-            f"  [{para}]",
+        ])
+        if italic_gray:
+            lines.append('  set text(size: 9.5pt, fill: caption-gray, style: "italic")')
+        lines.extend([
+            f"  [{text}]",
             "})",
-        ]
+        ])
+
+    about_para(
+        "This New Testament is an independent edition based on the Berean Standard Bible (BSB). The BSB is in the public domain and provides the starting text. This is not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition."
+    )
+    about_para(
+        "The Critical Text Bible with Integrated and Footnoted Variants is a study edition. It sets a critical-text main line beside linked variant notes. It keeps the BSB translation and its footnotes, restores missing verse numbers in dark-gray double brackets, and makes one main-text change at Philippians 4:13. It is a study and review text, not a new translation or Greek text.",
+        gap=4.2,
+    )
+
+    about_heading("What this project is")
+    about_para(
+        "The main text follows the BSB critical-text base. The critical text is a modern reconstruction of the Greek New Testament from the earliest manuscripts. Most BSB wording is unchanged. This edition does not replace the critical text with the Majority Text or the Textus Receptus. Those readings appear in footnotes, and restored verses appear in brackets."
+    )
+
+    about_heading("Critical text, Majority Text, and Textus Receptus")
+    about_para(
+        "Modern critical editions include Nestle-Aland (NA), the SBL Greek New Testament (SBL), and Editio Critica Maior (ECM). The BSB New Testament follows this critical-text base."
+    )
+    about_para(
+        "The Majority Text, also called the Byzantine text, is the Greek reading found in most surviving manuscripts. The Majority Standard Bible (MSB), also called the Majority Bible, is a public-domain English New Testament translated from the Robinson-Pierpont Byzantine Majority Text. The BSB marks Majority readings with BYZ. The Majority Bible is a useful comparison, but it is not the starting text or main text of this edition.",
+        gap=4.2,
+    )
+    about_para(
+        "The Textus Receptus (TR) is the printed Greek New Testament behind the King James Version (KJV). The BSB source key defines TR as Scrivener’s and Stephanus’s editions. The Majority Text and TR are close, but not identical. Neither is the main text of this edition.",
+        gap=4.2,
+    )
+
+    lines.append("#pagebreak()")
+    about_heading("What this edition changes", top=0)
+    about_para(
+        "Philippians 4:13 is the only change to the BSB main-text wording. The BSB main line reads “through Christ who gives me strength.” This edition follows the critical reading cited in the BSB footnote: “in the One who gives me strength.” The footnote records the Majority Text and Textus Receptus reading: “in Christ who gives me strength.”"
+    )
+    about_para(
+        "The BSB footnotes are retained, except where a note is adjusted for Philippians 4:13 or for a restored verse. They are the BSB’s selected notes, not a complete textual apparatus, and they do not list every Greek manuscript or every small difference. Notes on restored verses are added by this edition.",
+        gap=4.2,
+    )
+    about_para(
+        "Verses absent from the BSB verse numbering are restored in dark-gray double brackets. This edition restores sixteen single verses and Romans 14:24–26, nineteen verses in all. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Examples include Matthew 17:21, Mark 7:16, John 5:4, and Acts 8:37. Many of these verses are familiar from the King James Version; they are set in brackets because they are not part of the critical-text main line.",
+        gap=4.2,
+    )
+
+    about_heading("How to use the notes")
+    about_para(
+        "Each footnote marker links to its note, and each note number links back to the verse. The contents links to the New Testament, each book, and each chapter; PDF bookmarks give the same navigation. When a note cites BYZ, compare the Majority Bible (MSB). When a note cites TR, compare the King James Version (KJV). Modern critical editions are cited by short labels: NA (Nestle-Aland), SBL (SBL Greek New Testament), ECM (Editio Critica Maior), NE (Eberhard Nestle), and WH (Westcott and Hort)."
+    )
+
+    about_heading("Source attribution", top=5)
     source_para = (
         "Source text: The Holy Bible, Berean Standard Bible, BSB, produced in "
         "cooperation with Bible Hub, Discovery Bible, OpenBible.com, and the "
         "Berean Bible Translation Committee. The BSB text was dedicated to the "
         "public domain on April 30, 2023 (CC0 1.0)."
     )
-    lines += [
-        "#v(5mm)",
-        "#block(above: 0pt, below: 0pt, width: 100%, {",
-        "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
-        '  text(font: font-head, size: 10.5pt, fill: red, weight: "medium", smallcaps("Source attribution"))',
-        "})",
-        "#v(4mm)",
-        "#block(above: 0pt, below: 0pt, width: 100%, {",
-        "  set par(justify: true, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
-        f"  [{source_para}]",
-        "})",
-        "#v(4.5mm)",
-        "#block(above: 0pt, below: 0pt, width: 100%, {",
-        "  set par(justify: true, leading: 6.5pt, spacing: 0pt, first-line-indent: 0pt)",
-        '  set text(size: 9.5pt, fill: caption-gray, style: "italic")',
-        "  [This edition is a study and review text. It is not a new translation.]",
-        "})",
-    ]
+    about_para(source_para)
+    about_para(
+        "This edition is a study and review text. It is not a new translation.",
+        gap=4.5,
+        italic_gray=True,
+    )
     lines += [
         "#pagebreak()",
         "#metadata((contents: true))",
@@ -270,6 +307,7 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         lines.append(contents_line(code, title, chapters))
     lines += [
         "#pagebreak()",
+        "#metadata((testament: true))",
         "#v(62mm)",
         "#block(above: 0pt, below: 0pt, width: 100%, {",
         "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",

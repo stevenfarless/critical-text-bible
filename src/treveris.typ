@@ -82,10 +82,15 @@
   // Book opening pages carry the title alone, with no running head.
   if phys == 1 { return none }
   if metas.any(m => m.value.at("opening", default: false) and m.location().page() == phys) { return none }
-  // Contents continuation pages get a small outer-corner label.
+  // Front-matter continuation pages get a small outer-corner label.
   let contents = metas.filter(m => m.value.at("contents", default: false))
-  if contents.len() > 0 {
-    if phys > contents.first().location().page() {
+  let about = metas.filter(m => m.value.at("about", default: false))
+  let testament = metas.filter(m => m.value.at("testament", default: false))
+  let contents-pg = if contents.len() > 0 { contents.first().location().page() } else { 999999 }
+  let about-pg = if about.len() > 0 { about.first().location().page() } else { 999999 }
+  let testament-pg = if testament.len() > 0 { testament.first().location().page() } else { 999999 }
+  if contents.len() > 0 and phys >= contents-pg and phys < testament-pg {
+    if phys > contents-pg {
       let recto = calc.odd(pg)
       return block(above: 0pt, below: 0pt, width: 100%, {
         set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
@@ -101,6 +106,21 @@
     }
     return none
   }
+  if about.len() > 0 and phys > about-pg and phys < contents-pg {
+    let recto = calc.odd(pg)
+    return block(above: 0pt, below: 0pt, width: 100%, {
+      set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
+      align(if recto { right } else { left }, text(
+        font: font-head,
+        size: 8.5pt,
+        fill: red,
+        weight: "medium",
+        tracking: 0.8pt,
+        smallcaps("About This Edition"),
+      ))
+    })
+  }
+  if testament.len() > 0 and phys >= testament-pg { return none }
   let recto = calc.odd(pg)
   // Multi-book documents tag chapter metadata with a book and book index.
   // Then the running head follows the current book and counts its chapters.
