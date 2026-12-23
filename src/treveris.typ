@@ -49,8 +49,9 @@
 #let chap-width = 7mm
 
 // 3 lines at 13 pt baseline rhythm = 32.5 pt from the top of line 1 to the
-// baseline of line 3.
-#let dc-height = 44pt
+// baseline of line 3.  Keep the flow height at three lines so text returns to
+// the full measure below the initial.
+#let dc-height = 31pt
 #let dc-gap = 2.1mm
 
 // ---------- Small helpers ----------
@@ -148,7 +149,10 @@
 }
 
 // ---------- Document wrapper ----------
+#let page-offset-state = state("page-offset", 0)
+
 #let treveris-book(running-title: "", pdf-title: "", page-offset: 0, body) = {
+  page-offset-state.update(page-offset)
   set document(title: pdf-title, author: edition-title)
   set page(
     width: page-w,
@@ -229,7 +233,10 @@
 #let vn(n, chap: none, nudge: false) = context {
   let pos = here().position()
   let pg = counter(page).get().first()
-  let text-left = if calc.odd(pg) { margin-inside } else { margin-outside }
+  // Inside/outside margins follow the physical page side.  Remove the
+  // displayed-page offset so margin numbers stay on the correct edge.
+  let phys = pg - page-offset-state.get()
+  let text-left = if calc.odd(phys) { margin-inside } else { margin-outside }
   box(width: 0pt, height: 0pt, {
     if chap != none {
       // The chapter number takes the margin slot where verse 1 would sit.

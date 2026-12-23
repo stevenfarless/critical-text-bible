@@ -185,7 +185,7 @@
     }
   ))
 
-  if type(sep) == content and sep.func() in (linebreak, parbreak) { sep }
-
-  second
+  // A line break at the drop-cap boundary must not add an empty line.
+  // Pull the flowing text back to the normal 13 pt baseline rhythm.
+  block(above: 3.9pt, below: 0pt, width: 100%, second)
 })
