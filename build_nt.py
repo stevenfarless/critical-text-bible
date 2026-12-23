@@ -18,7 +18,11 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from generate import EDITION_TITLE, esc, generate_content, typst_str  # noqa: E402
-from margin_audit import find_verse_label_nudges, verify_margin_labels  # noqa: E402
+from margin_audit import (  # noqa: E402
+    find_verse_label_nudges,
+    read_guides,
+    verify_margin_labels,
+)
 from usfm import parse_usfm  # noqa: E402
 
 BSB = ROOT / "usfm" / "nt" / "bsb"
@@ -631,6 +635,7 @@ def main() -> None:
             encoding="utf-8",
         )
         compile_typst(source, pdf)
+        guides = read_guides(pdf)
         # Every verse number belongs in the margin, including when its
         # verse begins mid-line.  When multiple verses start on one baseline,
         # shift the earlier labels left so the sequence reads across the margin.
@@ -647,7 +652,13 @@ def main() -> None:
             encoding="utf-8",
         )
         compile_typst(source, pdf)
-        verify_margin_labels(pdf, expected_labels, book_code=code)
+        verify_margin_labels(
+            pdf,
+            expected_labels,
+            book_code=code,
+            first_words=verse_first_words(parsed),
+            guides=guides,
+        )
         stats = {"margin": len(expected_labels), "inline": 0}
         with fitz.open(pdf) as d:
             page_count = d.page_count

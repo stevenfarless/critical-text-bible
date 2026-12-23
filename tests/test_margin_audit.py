@@ -17,6 +17,8 @@ from margin_audit import (  # noqa: E402
     LABEL_SIZE,
     RED,
     _tokens_match,
+    find_verse_label_nudges,
+    verify_margin_labels,
     verify_verse_labels,
 )
 
@@ -89,6 +91,149 @@ class LabelAuditTests(unittest.TestCase):
                 first_words={(1, 2): "new", (1, 3): "new"},
             )
         self.assertIn("multiple margin labels", str(caught.exception))
+
+    def test_same_baseline_margin_labels_side_by_side_pass(self):
+        def draw(page):
+            page.insert_text(fitz.Point(54, 200),
+                             "Rejoice at all times. Pray without ceasing.",
+                             fontname="helv", fontsize=10, color=(0, 0, 0))
+            insert_label(page, 26, 200, "16", LABEL_SIZE)
+            insert_label(page, 40, 200, "17", LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        verify_margin_labels(
+            path,
+            expected=[(5, 16), (5, 17)],
+            first_words={(5, 16): "rejoice", (5, 17): "pray"},
+        )
+
+    def test_midline_margin_label_beside_its_word_passes(self):
+        def draw(page):
+            page.insert_text(fitz.Point(54, 200),
+                             "Previous verse ends. New verse starts here.",
+                             fontname="helv", fontsize=10, color=(0, 0, 0))
+            insert_label(page, 40, 200, "2", LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        verify_margin_labels(
+            path,
+            expected=[(1, 2)],
+            first_words={(1, 2): "new"},
+        )
+
+    def test_margin_label_on_previous_line_fails(self):
+        def draw(page):
+            page.insert_text(fitz.Point(54, 200), "Previous verse ends here.",
+                             fontname="helv", fontsize=10, color=(0, 0, 0))
+            page.insert_text(fitz.Point(54, 213), "New verse starts here.",
+                             fontname="helv", fontsize=10, color=(0, 0, 0))
+            insert_label(page, 40, 200, "2", LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        with self.assertRaises(SystemExit) as caught:
+            verify_margin_labels(
+                path,
+                expected=[(1, 2)],
+                first_words={(1, 2): "new"},
+            )
+        self.assertIn("without its first word", str(caught.exception))
+
+    def test_margin_label_wrong_guide_baseline_fails(self):
+        def draw(page):
+            page.insert_text(fitz.Point(54, 200), "New verse starts here.",
+                             fontname="helv", fontsize=10, color=(0, 0, 0))
+            insert_label(page, 40, 200, "2", LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        with self.assertRaises(SystemExit) as caught:
+            verify_margin_labels(
+                path,
+                expected=[(1, 2)],
+                first_words={(1, 2): "new"},
+                guides=[{"page": 1, "x": 54, "baseline": 213}],
+            )
+        self.assertIn("does not match verse start", str(caught.exception))
+
+    def test_overlapping_same_baseline_margin_labels_fail(self):
+        def draw(page):
+            page.insert_text(fitz.Point(54, 200),
+                             "Rejoice at all times. Pray without ceasing.",
+                             fontname="helv", fontsize=10, color=(0, 0, 0))
+            insert_label(page, 32, 200, "16", LABEL_SIZE)
+            insert_label(page, 40, 200, "17", LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        with self.assertRaises(SystemExit) as caught:
+            verify_margin_labels(
+                path,
+                expected=[(5, 16), (5, 17)],
+                first_words={(5, 16): "rejoice", (5, 17): "pray"},
+            )
+        self.assertIn("overlapping verse labels", str(caught.exception))
+
+    def test_chapter_number_sharing_baseline_nudges_chapter_left(self):
+        def draw(page):
+            page.insert_text(fitz.Point(37, 200), "7",
+                             fontname="helv", fontsize=16, color=RED)
+            insert_label(page, 42, 200, "2", LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        self.assertEqual(
+            find_verse_label_nudges(path, [(7, 2)]),
+            {(7, 1): 1},
+        )
+
+    def test_chapter_number_overlapping_label_fails(self):
+        def draw(page):
+            page.insert_text(fitz.Point(37, 200), "7",
+                             fontname="helv", fontsize=16, color=RED)
+            insert_label(page, 42, 200, "2", LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        with self.assertRaises(SystemExit) as caught:
+            verify_margin_labels(path, expected=[(7, 2)])
+        self.assertIn("chapter 7 number overlaps", str(caught.exception))
+
+    def test_chapter_number_left_of_shared_label_passes(self):
+        def draw(page):
+            page.insert_text(fitz.Point(20, 200), "7",
+                             fontname="helv", fontsize=16, color=RED)
+            page.insert_text(fitz.Point(54, 200),
+                             "Do not judge. For with the same measure.",
+                             fontname="helv", fontsize=10, color=(0, 0, 0))
+            insert_label(page, 40, 200, "2", LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        verify_margin_labels(
+            path,
+            expected=[(7, 2)],
+            book_code="MAT",
+            first_words={(7, 2): "for"},
+        )
+
+    def test_three_same_baseline_labels_get_two_slot_nudges(self):
+        def draw(page):
+            insert_label(page, 22, 200, "16", LABEL_SIZE)
+            insert_label(page, 32, 200, "17", LABEL_SIZE)
+            insert_label(page, 42, 200, "18", LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        self.assertEqual(
+            find_verse_label_nudges(path, [(5, 16), (5, 17), (5, 18)]),
+            {(5, 16): 2, (5, 17): 1},
+        )
+
+    def test_inline_label_fails_margin_only_build(self):
+        def draw(page):
+            page.insert_text(fitz.Point(54, 200),
+                             "Previous verse ends. New verse starts here.",
+                             fontname="helv", fontsize=10, color=(0, 0, 0))
+            insert_label(page, 180, 200 - INLINE_RAISE, "2", INLINE_LABEL_SIZE)
+
+        path = self.track([make_pdf(draw)])[0]
+        with self.assertRaises(SystemExit) as caught:
+            verify_margin_labels(path, expected=[(1, 2)])
+        self.assertIn("inline verse label", str(caught.exception))
 
     def test_inline_label_at_midline_verse_start_passes(self):
         label = "2"

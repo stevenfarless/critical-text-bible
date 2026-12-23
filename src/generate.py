@@ -12,10 +12,11 @@ EDITION_TITLE = "The Critical Text Bible with Integrated and Footnoted Variants"
 TYPST_SPECIAL = set("\\#$*_[]@<>~`;")
 
 # Two or more verses can start on the same typeset line in margin-only builds
-# (for example the Philippians proof).  For those, build.py measures the draft
-# layout and passes the number of slots each label must move left.  The full
-# New Testament build instead passes inline_verses to use raised inline
-# numbers at mid-line verse starts, so each margin label stands alone.
+# (for example the Philippians proof and the full New Testament proof).  For
+# those, the builder measures the draft layout and passes the number of slots
+# each label must move left.  The full New Testament build now keeps every
+# verse number in the margin; inline_verses remains available for older hybrid
+# builds.
 SHIFT_ACTIVE = [{}]
 INLINE_ACTIVE = [set()]
 LABEL_LOG = [None]
@@ -115,6 +116,9 @@ def gen_inline(tokens, chap: int | None = None):
         c = chap_box[0]
         if c is not None:
             chap_box[0] = None
+            count = SHIFT_ACTIVE[0].get((c, n), 0)
+            if count:
+                return f"#vn({n}, chap: {c}, nudge: {count});"
             return f"#vn({n}, chap: {c});"
         if LABEL_LOG[0] is not None:
             LABEL_LOG[0].append((CURRENT_CHAPTER[0], n))
@@ -178,7 +182,9 @@ def gen_qr(tokens, chap: int | None = None):
             c = chap_box[0]
             if c is not None:
                 chap_box[0] = None
-                parts.append(f"#vn({t['number']}, chap: {c});")
+                count = SHIFT_ACTIVE[0].get((c, t["number"]), 0)
+                suffix = f", nudge: {count}" if count else ""
+                parts.append(f"#vn({t['number']}, chap: {c}{suffix});")
             else:
                 if LABEL_LOG[0] is not None:
                     LABEL_LOG[0].append((CURRENT_CHAPTER[0], t["number"]))

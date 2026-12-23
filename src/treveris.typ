@@ -300,9 +300,12 @@
     let text-left = if calc.odd(phys) { margin-inside } else { margin-outside }
     if chap != none {
       // The chapter number takes the margin slot where verse 1 would sit.
+      // If a later verse starts on the same line, shift the chapter number
+      // left by one slot per following label so the group reads in order.
+      let dx = -vn-shift * nudge
       place(
         bottom + left,
-        dx: text-left - pos.x - chap-right - chap-width,
+        dx: text-left - pos.x - chap-right - chap-width + dx,
         box(width: chap-width, align(right, chap-text(chap))),
       )
     } else {
