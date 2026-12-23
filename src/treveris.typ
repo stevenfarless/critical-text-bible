@@ -418,9 +418,10 @@
 // A red woodcut-style initial: solid red block, knocked-out white blackletter
 // and an inner white keyline.  It replaces the sampler's cut ornament but keeps
 // its square footprint inside the three-line space.
-#let dc-letter(letter, size-box: dc-box) = context {
-  // Opening quotes sit in the text block just before the red initial; only the
-  // first real letter goes inside the red box.
+#let dc-letter(letter, size-box: dc-box, gray: false) = context {
+  // Opening quotes sit in the text block just before the initial; only the
+  // first real letter goes inside the red box.  A chapter that opens inside a
+  // bracketed passage gets a plain dark-gray initial instead.
   let raw = if type(letter) == str { letter } else { to-string(letter) }
   let glyphs = raw.clusters()
   let core = if glyphs.len() > 0 { glyphs.last() } else { raw }
@@ -429,29 +430,43 @@
   let quote-text(it) = text(
     font: font-body,
     size: 22pt,
-    fill: ink,
+    fill: if gray { bracket-gray } else { ink },
     top-edge: "bounds",
     bottom-edge: "bounds",
     it,
   )
   let quote-w = if lead != "" { measure(quote-text(lead)).width } else { 0pt }
   let quote-gap = if lead != "" { 1.5pt } else { 0pt }
-  let initial = box(width: size-box, height: size-box, fill: red, {
-    place(center + horizon, text(
-      font: font-drop,
-      weight: "bold",
-      fill: paper,
-      size: size,
-      top-edge: "bounds",
-      bottom-edge: "bounds",
-      core,
-    ))
-    place(center + horizon, rect(
-      width: size-box - 3.4pt,
-      height: size-box - 3.4pt,
-      stroke: 0.5pt + paper,
-    ))
-  })
+  let initial = if gray {
+    box(width: size-box, height: size-box, {
+      place(center + horizon, text(
+        font: font-drop,
+        weight: "bold",
+        fill: bracket-gray,
+        size: size,
+        top-edge: "bounds",
+        bottom-edge: "bounds",
+        core,
+      ))
+    })
+  } else {
+    box(width: size-box, height: size-box, fill: red, {
+      place(center + horizon, text(
+        font: font-drop,
+        weight: "bold",
+        fill: paper,
+        size: size,
+        top-edge: "bounds",
+        bottom-edge: "bounds",
+        core,
+      ))
+      place(center + horizon, rect(
+        width: size-box - 3.4pt,
+        height: size-box - 3.4pt,
+        stroke: 0.5pt + paper,
+      ))
+    })
+  }
   box(width: quote-w + quote-gap + size-box, height: size-box, {
     if lead != "" {
       place(top + left, dy: 1.5pt, quote-text(lead))
@@ -468,7 +483,7 @@
       gap: dc-gap,
       hanging-indent: 0mm,
       justify: true,
-      transform: l => dc-letter(l),
+      transform: l => dc-letter(l, gray: gray),
       top-edge: "bounds",
       bottom-edge: "bounds",
       letter,
