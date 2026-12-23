@@ -18,7 +18,11 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from generate import EDITION_TITLE, esc, generate_content, typst_str  # noqa: E402
-from margin_audit import find_midline_verses, verify_verse_labels  # noqa: E402
+from margin_audit import (  # noqa: E402
+    find_verse_label_nudges,
+    read_guides,
+    verify_margin_labels,
+)
 from usfm import parse_usfm  # noqa: E402
 
 BSB = ROOT / "usfm" / "nt" / "bsb"
@@ -631,13 +635,15 @@ def main() -> None:
             encoding="utf-8",
         )
         compile_typst(source, pdf)
-        midline = find_midline_verses(pdf, expected_labels)
-        # Final pass: mid-line verses switch to inline raised numbers; the
-        # zero-width markers preserve the draft line breaks.
+        guides = read_guides(pdf)
+        # Every verse number belongs in the margin, including when its
+        # verse begins mid-line.  When multiple verses start on one baseline,
+        # shift the earlier labels left so the sequence reads across the margin.
+        shift_counts = find_verse_label_nudges(pdf, expected_labels)
         content = generate_content(
             parsed,
             display_title=title,
-            inline_verses=midline,
+            shift_counts=shift_counts,
             book_key=code,
             book_idx=idx,
         )
@@ -646,13 +652,14 @@ def main() -> None:
             encoding="utf-8",
         )
         compile_typst(source, pdf)
-        stats = verify_verse_labels(
+        verify_margin_labels(
             pdf,
             expected_labels,
-            midline,
-            first_words=verse_first_words(parsed),
             book_code=code,
+            first_words=verse_first_words(parsed),
+            guides=guides,
         )
+        stats = {"margin": len(expected_labels), "inline": 0}
         with fitz.open(pdf) as d:
             page_count = d.page_count
             toc = d.get_toc()

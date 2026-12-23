@@ -9,6 +9,7 @@ import fitz
 RED = (0.65, 0.1, 0.18)
 WHITE = (1.0, 1.0, 1.0)
 LABEL_SIZE = 7.0
+CHAP_LABEL_SIZE = 16.0
 INLINE_LABEL_SIZE = 5.7
 GUIDE_SIZE = 1.0
 BASELINE_TOLERANCE = 0.6
@@ -17,15 +18,45 @@ LINE_START_TOLERANCE = 2.0
 INLINE_BASELINE_TOLERANCE = 4.0
 INLINE_RAISE = 2.3  # pt above the body baseline; matches vn-inline()
 
-# Explicit regression cases from issue #1 (with the corrected references):
+# Explicit regression cases from issue #1 (with the corrected references),
+# plus Mark 15:42-43 and the three-verse same-line run in 1 Thess 5:16-18:
 # book code -> chapter -> verse numbers that must stay separately legible and
 # correctly associated with their own verse text.
 REGRESSION_CASES = {
     "MAT": {3: (5, 6)},
+    "MRK": {15: (42, 43)},
     "LUK": {23: (20, 21)},
     "JHN": {7: (43, 44, 47, 48), 8: (30, 31)},
     "ACT": {8: (36, 37), 15: (34, 35), 24: (6, 7, 8)},
     "ROM": {16: (23, 24)},
+    "1TH": {5: (16, 17, 18)},
+}
+
+# These verse starts are expected to share one printed baseline while keeping
+# both numbers in the margin, read left to right.
+#
+# Mark 15:42-43 is deliberately not here: 15:42 starts on the first line of
+# its paragraph, and 15:43 starts partway through the next line (after the
+# end of 15:42).  Their labels belong on two consecutive baselines, each beside
+# the start of its own verse.  Mark 15:43 is covered by MIDLINE_CASES instead.
+SAME_BASELINE_CASES = {
+    "LUK": {23: ((20, 21),)},
+    "JHN": {7: ((43, 44), (47, 48)), 8: ((30, 31),)},
+    "ACT": {15: ((34, 35),)},
+    "1TH": {5: ((16, 17, 18),)},
+}
+
+# Verse starts that must begin partway through a printed line and still use a
+# margin label.  These are checked against the draft pass guide positions.
+MIDLINE_CASES = {
+    "MRK": {15: (43,)},
+}
+
+# Chapter-opening cases where a later verse starts on the same baseline as the
+# large chapter number.  The chapter number must move left, then the verse
+# label(s), so the sequence reads side by side without overprinting.
+CHAPTER_SAME_BASELINE_CASES = {
+    "MAT": {7: (2,)},
 }
 
 
@@ -65,11 +96,44 @@ def read_margin_labels(pdf_path: Path) -> list[dict]:
                 labels.append({
                     "page": page_no,
                     "y": span["bbox"][1],
+                    "y1": span["bbox"][3],
                     "baseline": _baseline(span),
                     "x0": x0,
                     "x1": x1,
                     "number": int(text),
                     "kind": "margin",
+                })
+    return labels
+
+
+def read_chapter_labels(pdf_path: Path) -> list[dict]:
+    """Read the large red chapter numbers (16 pt) from a proof."""
+    labels: list[dict] = []
+    with fitz.open(pdf_path) as doc:
+        for page_no, page in enumerate(doc, start=1):
+            width = page.rect.width
+            for span in page.get_texttrace():
+                text = _span_text(span)
+                if not text or _span_color(span) != RED:
+                    continue
+                if abs(span["size"] - CHAP_LABEL_SIZE) > 0.1:
+                    continue
+                if not text.isdigit():
+                    continue
+                x0, y0, x1, y1 = span["bbox"]
+                if x0 < 2 or x1 > width - 2:
+                    raise SystemExit(
+                        f"{pdf_path.name}: chapter label {text!r} is off the page on page {page_no}"
+                    )
+                labels.append({
+                    "page": page_no,
+                    "y": y0,
+                    "y1": y1,
+                    "baseline": _baseline(span),
+                    "x0": x0,
+                    "x1": x1,
+                    "number": int(text),
+                    "kind": "chapter",
                 })
     return labels
 
@@ -107,7 +171,7 @@ def read_inline_labels(pdf_path: Path) -> list[dict]:
     return labels
 
 
-def _read_guides(pdf_path: Path) -> list[dict]:
+def read_guides(pdf_path: Path) -> list[dict]:
     """Read the tiny white guide dots from a draft build."""
     guides: list[dict] = []
     with fitz.open(pdf_path) as doc:
@@ -136,11 +200,12 @@ def _page_lines(page) -> list[dict]:
         text = _span_text(span)
         size = span["size"]
         is_margin = color == RED and abs(size - LABEL_SIZE) <= 0.1 and text.isdigit()
+        is_chapter = color == RED and abs(size - CHAP_LABEL_SIZE) <= 0.1 and text.isdigit()
         is_inline = (
             color == RED and abs(size - INLINE_LABEL_SIZE) <= 0.1 and text.isdigit()
         )
         is_guide = color == WHITE and abs(size - GUIDE_SIZE) <= 0.1 and text == "."
-        if is_margin or is_inline or is_guide:
+        if is_margin or is_chapter or is_inline or is_guide:
             continue
         for ch in span["chars"]:
             char = chr(ch[0])
@@ -233,7 +298,7 @@ def find_midline_verses(
     dot's x position is compared with the left edge of its body line.
     """
     labels = _checked_labels(pdf_path, expected)
-    guides = _read_guides(pdf_path)
+    guides = read_guides(pdf_path)
     if len(guides) != len(labels):
         raise SystemExit(
             f"{pdf_path.name}: found {len(guides)} verse-start guides, "
@@ -308,35 +373,286 @@ def _baseline_groups(labels: list[dict]):
 def find_verse_label_nudges(
     pdf_path: Path, expected: list[tuple[int, int]]
 ) -> dict[tuple[int, int], int]:
-    """Find margin verse labels sharing a baseline and return left-shift slots."""
+    """Find margin labels sharing a baseline and return left-shift slots.
+
+    Large chapter numbers (which stand in the margin slot for verse 1) are
+    included in the groups.  The returned keys use (chapter, verse); a chapter
+    number uses (chapter, 1), which matches the chapter's opening verse.
+    """
     labels = _checked_labels(pdf_path, expected)
+    items: list[dict] = []
+    for idx, label in enumerate(labels):
+        items.append({
+            "page": label["page"],
+            "baseline": label["baseline"],
+            "key": expected[idx],
+            "order": (1, idx),
+        })
+    for chapter in read_chapter_labels(pdf_path):
+        items.append({
+            "page": chapter["page"],
+            "baseline": chapter["baseline"],
+            "key": (chapter["number"], 1),
+            "order": (0, 0),
+        })
     nudges: dict[tuple[int, int], int] = {}
-    for group in _baseline_groups(labels):
-        if len(group) < 2:
-            continue
-        group.sort()  # document order: earlier verse first
-        last = len(group) - 1
-        for pos, idx in enumerate(group):
-            count = last - pos
-            if count:
-                nudges[expected[idx]] = count
+    by_page: dict[int, list[dict]] = {}
+    for item in items:
+        by_page.setdefault(item["page"], []).append(item)
+    for page_items in by_page.values():
+        page_items.sort(key=lambda item: (item["baseline"], item["order"]))
+        groups: list[list[dict]] = []
+        for item in page_items:
+            if groups and abs(item["baseline"] - groups[-1][0]["baseline"]) < BASELINE_TOLERANCE:
+                groups[-1].append(item)
+            else:
+                groups.append([item])
+        for group in groups:
+            if len(group) < 2:
+                continue
+            group.sort(key=lambda item: item["order"])
+            last = len(group) - 1
+            for pos, item in enumerate(group):
+                count = last - pos
+                if count:
+                    nudges[item["key"]] = count
     return nudges
 
 
-def verify_margin_labels(pdf_path: Path, expected: list[tuple[int, int]]) -> None:
-    """Fail if a margin label is missing, off page, or overlaps (margin-only build)."""
+def _nearest_line_index(lines: list[dict], baseline: float, tolerance: float) -> int | None:
+    best = None
+    best_dist = tolerance
+    for index, line in enumerate(lines):
+        dist = abs(line["baseline"] - baseline)
+        if dist <= best_dist:
+            best = index
+            best_dist = dist
+    return best
+
+
+def _find_word_token(text: str, word: str, start: int = 0) -> int | None:
+    """Return the end of the first token matching ``word`` at or after ``start``."""
+    wanted = word.casefold()
+    for match in re.finditer(r"[^\W_]+", text[start:], re.UNICODE):
+        got = match.group(0).casefold()
+        if _tokens_match(got, wanted):
+            return start + match.end()
+    return None
+
+
+def verify_margin_labels(
+    pdf_path: Path,
+    expected: list[tuple[int, int]],
+    book_code: str | None = None,
+    first_words: dict[tuple[int, int], str] | None = None,
+    guides: list[dict] | None = None,
+) -> None:
+    """Fail if a margin-only build has a missing, detached, or overlapping label.
+
+    ``guides`` are the white verse-start dots from the draft pass.  When given,
+    each final margin label must stay on the same page and baseline as its verse
+    start.  ``first_words`` also checks that the label's body line contains the
+    first word of its own verse.  Same-baseline labels must read left to right
+    in verse order without touching or overlapping.
+    """
+    inline = read_inline_labels(pdf_path)
+    if inline:
+        raise SystemExit(
+            f"{pdf_path.name}: found {len(inline)} inline verse label(s); "
+            "margin-only builds must keep every verse number in the margin"
+        )
+
     labels = _checked_labels(pdf_path, expected)
     for group in _baseline_groups(labels):
         if len(group) < 2:
             continue
-        group.sort()
-        for a, b in zip(group, group[1:]):
+        ordered = sorted(group)  # document/verse order
+        by_x = sorted(ordered, key=lambda idx: labels[idx]["x0"])
+        if by_x != ordered:
+            page = labels[ordered[0]]["page"]
+            raise SystemExit(
+                f"{pdf_path.name}: same-baseline verse labels are out of order on page {page}"
+            )
+        for a, b in zip(ordered, ordered[1:]):
             left, right = labels[a], labels[b]
             if left["x1"] + MIN_LABEL_GAP > right["x0"]:
                 raise SystemExit(
                     f"{pdf_path.name}: overlapping verse labels "
                     f"{left['number']} and {right['number']} on page {left['page']}"
                 )
+
+    chapters = read_chapter_labels(pdf_path)
+    for chapter in chapters:
+        for label in labels:
+            if label["page"] != chapter["page"]:
+                continue
+            if (
+                label["x1"] + 0.5 <= chapter["x0"]
+                or chapter["x1"] + 0.5 <= label["x0"]
+                or label["y1"] + 0.5 <= chapter["y"]
+                or chapter["y1"] + 0.5 <= label["y"]
+            ):
+                continue
+            raise SystemExit(
+                f"{pdf_path.name}: chapter {chapter['number']} number overlaps "
+                f"margin label {label['number']} on page {chapter['page']}"
+            )
+
+    if book_code in CHAPTER_SAME_BASELINE_CASES:
+        chapter_by_number = {chapter["number"]: chapter for chapter in chapters}
+        indices = {key: idx for idx, key in enumerate(expected)}
+        for chapter_number, verses in CHAPTER_SAME_BASELINE_CASES[book_code].items():
+            chapter = chapter_by_number.get(chapter_number)
+            if chapter is None:
+                raise SystemExit(
+                    f"{pdf_path.name}: chapter {chapter_number} label missing"
+                )
+            keys = [(chapter_number, verse) for verse in verses]
+            missing = [key for key in keys if key not in indices]
+            if missing:
+                raise SystemExit(
+                    f"{pdf_path.name}: chapter-baseline regression verses missing: {missing}"
+                )
+            group = [labels[indices[key]] for key in keys]
+            cursor = chapter["x1"]
+            for label in group:
+                if abs(label["baseline"] - chapter["baseline"]) > BASELINE_TOLERANCE:
+                    raise SystemExit(
+                        f"{pdf_path.name}: expected {chapter_number}:{verses} to share "
+                        "the chapter number baseline"
+                    )
+                if cursor + MIN_LABEL_GAP > label["x0"]:
+                    raise SystemExit(
+                        f"{pdf_path.name}: chapter {chapter_number} and verse label "
+                        f"{label['number']} are not separated in the margin"
+                    )
+                cursor = label["x1"]
+
+    if guides is not None:
+        if len(guides) != len(labels):
+            raise SystemExit(
+                f"{pdf_path.name}: found {len(guides)} verse-start guides, "
+                f"expected {len(labels)}"
+            )
+        for idx, (label, guide) in enumerate(zip(labels, guides)):
+            chapter, verse = expected[idx]
+            if guide["page"] != label["page"]:
+                raise SystemExit(
+                    f"{pdf_path.name}: margin label {chapter}:{verse} is on page "
+                    f"{label['page']}, but its verse starts on page {guide['page']}"
+                )
+            if abs(guide["baseline"] - label["baseline"]) > 1.5:
+                raise SystemExit(
+                    f"{pdf_path.name}: margin label {chapter}:{verse} baseline "
+                    f"{label['baseline']:.2f} does not match verse start "
+                    f"{guide['baseline']:.2f}"
+                )
+
+    if first_words is not None or guides is not None:
+        lines_by_page = {
+            page_no: lines
+            for page_no, _, _, lines in _scan_pages(pdf_path)
+        }
+    else:
+        lines_by_page = {}
+
+    if first_words is not None:
+        line_groups: dict[tuple[int, float], tuple[dict, list[tuple[int, dict, str]]]] = {}
+        for idx, label in enumerate(labels):
+            key = expected[idx]
+            word = first_words.get(key)
+            if not word:
+                raise SystemExit(
+                    f"{pdf_path.name}: no first word for regression verse "
+                    f"{key[0]}:{key[1]}"
+                )
+            lines = lines_by_page.get(label["page"], [])
+            line_index = _nearest_line_index(lines, label["baseline"], BASELINE_TOLERANCE)
+            if line_index is None:
+                raise SystemExit(
+                    f"{pdf_path.name}: no body line for margin label "
+                    f"{key[0]}:{key[1]} on page {label['page']}"
+                )
+            line = lines[line_index]
+            left = _line_left(line)
+            if left is None:
+                raise SystemExit(
+                    f"{pdf_path.name}: empty body line for margin label "
+                    f"{key[0]}:{key[1]} on page {label['page']}"
+                )
+            if label["x1"] + 0.5 > left:
+                raise SystemExit(
+                    f"{pdf_path.name}: margin label {key[0]}:{key[1]} is not "
+                    f"clear of the text margin on page {label['page']}"
+                )
+            group_key = (label["page"], line["baseline"])
+            entry = line_groups.setdefault(group_key, (line, []))
+            entry[1].append((idx, label, word))
+        for (page, _), (line, entries) in line_groups.items():
+            entries.sort(key=lambda item: item[0])
+            text = _line_text(line)
+            cursor = 0
+            for idx, label, word in entries:
+                chapter, verse = expected[idx]
+                end = _find_word_token(text, word, cursor)
+                if end is None:
+                    raise SystemExit(
+                        f"{pdf_path.name}: margin label {chapter}:{verse} sits "
+                        f"beside a line without its first word {word!r} "
+                        f"(page {page})"
+                    )
+                cursor = end
+
+    if guides is not None and book_code in MIDLINE_CASES:
+        indices = {key: idx for idx, key in enumerate(expected)}
+        guide_by_key = {key: guides[idx] for idx, key in enumerate(expected)}
+        for chapter, verses in MIDLINE_CASES[book_code].items():
+            for verse in verses:
+                key = (chapter, verse)
+                if key not in indices:
+                    raise SystemExit(
+                        f"{pdf_path.name}: mid-line regression verse missing: {key}"
+                    )
+                label = labels[indices[key]]
+                guide = guide_by_key[key]
+                line_index = _nearest_line_index(
+                    lines_by_page[guide["page"]], guide["baseline"], BASELINE_TOLERANCE
+                )
+                if line_index is None:
+                    raise SystemExit(
+                        f"{pdf_path.name}: no body line for mid-line verse {chapter}:{verse}"
+                    )
+                left = _line_left(lines_by_page[guide["page"]][line_index])
+                if left is None or guide["x"] <= left + LINE_START_TOLERANCE:
+                    raise SystemExit(
+                        f"{pdf_path.name}: expected {chapter}:{verse} to start "
+                        f"partway through a line (page {label['page']})"
+                    )
+
+    if book_code in SAME_BASELINE_CASES:
+        indices = {key: idx for idx, key in enumerate(expected)}
+        for chapter, groups in SAME_BASELINE_CASES[book_code].items():
+            for verses in groups:
+                keys = [(chapter, verse) for verse in verses]
+                missing = [key for key in keys if key not in indices]
+                if missing:
+                    raise SystemExit(
+                        f"{pdf_path.name}: same-baseline regression verses missing: {missing}"
+                    )
+                group = [labels[indices[key]] for key in keys]
+                if max(label["baseline"] for label in group) - min(
+                    label["baseline"] for label in group
+                ) > BASELINE_TOLERANCE:
+                    refs = ", ".join(f"{ch}:{v}" for ch, v in keys)
+                    raise SystemExit(
+                        f"{pdf_path.name}: expected {refs} to share a margin baseline"
+                    )
+                for left, right in zip(group, group[1:]):
+                    if left["x1"] + MIN_LABEL_GAP > right["x0"]:
+                        raise SystemExit(
+                            f"{pdf_path.name}: expected {chapter}:{verses} to read "
+                            f"side by side in the margin"
+                        )
 
 
 def verify_verse_labels(
