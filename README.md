@@ -1,6 +1,6 @@
 # The Critical Text Bible with Integrated and Footnoted Variants
 
-A study edition of the New Testament. The body text is the Berean Standard Bible (BSB) text, with restored verses in dark-gray double brackets. The BSB footnotes are retained.
+A study edition of the New Testament. The body text is the Berean Standard Bible (BSB) text, with restored verses in dark-gray double brackets. The BSB notes are generally retained, with additions, expansions, replacements, or relocations where needed for restored verses and major bracketed passages.
 
 This is an independent edition. It is not the official BSB, and it is not a new translation or a new Greek text.
 
@@ -10,8 +10,8 @@ This is an independent edition. It is not the official BSB, and it is not a new 
 ## What this edition is
 
 - **Main text:** the BSB text, with restored verses in brackets. Existing BSB wording is unchanged; added verses appear only in brackets. The BSB New Testament follows a critical-text base. The main text is not replaced with Majority Text or Textus Receptus readings. For example, Philippians 4:13 keeps the BSB wording (“through Christ who gives me strength”); the footnote gives the critical reading (“in the One who gives me strength”) and the Majority Text and Textus Receptus reading (“in Christ who gives me strength”).
-- **Notes:** the BSB footnotes are retained, except where a note is adjusted for a restored verse. They are the BSB’s selected notes, not a complete textual apparatus. Notes on restored verses are added by this edition and keep the BSB witness labels and cross-references.
-- **Restored verses:** sixteen single verses and Romans 14:24–26 (nineteen verses in all) are restored in dark-gray double brackets. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and the first sentence of Luke 23:34 are in the BSB and are also set in double brackets, with notes on the manuscripts.
+- **Notes:** the BSB notes are generally retained. This edition adds, expands, replaces, or moves notes where needed to explain restored verses and major bracketed passages: Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and Luke 23:34a. They are the BSB’s selected notes, not a complete textual apparatus. Notes on restored verses keep the BSB witness labels and cross-references where possible.
+- **Restored verses:** sixteen single verses and Romans 14:24–26 (nineteen verses in all) are restored in dark-gray double brackets. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and the first sentence of Luke 23:34 are in the BSB and are also set in double brackets, with notes on the manuscripts. Luke 23:34a has a footnote only: the doubt concerns one sentence inside a longer verse, so a separate notice could imply that the whole verse is disputed.
 - **Navigation:** the contents links to the New Testament, each book, and each chapter. The PDF has bookmarks. Each footnote marker links to its note, and each note number links back to the verse.
 - **Introduction:** the two-page “About This Edition” section (PDF pages 2–3) explains the project, the source labels, and how to compare the readings.
 
@@ -40,8 +40,9 @@ The landing page is at <https://stevenfarless.github.io/critical-text-bible/>.
 - Trim size: 5.5 × 8.5 in (140 × 216 mm)
 - Margins: inside 19 mm, outside 21 mm, top 18 mm, bottom 17 mm; measure 100 mm
 - Body text: 10 pt on 13 pt, justified
-- Inks: black and deep red `#A6192E`
-- Missing-verse text: dark gray `#333333`, inside double brackets
+- Inks: black `#000000` for body text and footnotes; deep red `#A6192E` for verse and chapter numbers, running heads, links, and display headings
+- Bracketed text: dark gray `#333333`, inside double brackets, for restored verses and major bracketed passages
+- Manuscript notices and secondary captions: gray `#7A7A7A`; this stays distinct from the darker bracketed-text gray
 - Proof PDFs use a Treveris-inspired layout; “Treveris-style” in proof filenames and PDF metadata is a design label, not the edition name.
 
 ## Repository layout
@@ -91,6 +92,9 @@ python3 build.py --preview        # also render PNG pages into preview/
 # Full Psalms proof
 python3 build_full.py
 python3 build_full.py --preview   # also render PNG pages into preview/psalms-full/
+
+# Parser tests (USFM marker handling and current BSB files)
+python3 -m unittest discover -s tests
 
 # Optional showcase pages for variant notes and bracketed verses
 mkdir -p build/bsb

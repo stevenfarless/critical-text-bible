@@ -7,6 +7,16 @@
 #let edition-title = "The Critical Text Bible with Integrated and Footnoted Variants"
 
 // ---------- Inks, type and page geometry ----------
+// Color roles:
+//   ink           #000000  body text, footnotes, headings.
+//   red           #A6192E  chapter and verse numbers, running heads, links,
+//                          rules and display headings.
+//   bracket-gray  #333333  restored verses and the major bracketed passages;
+//                          darker than caption-gray so brackets read as text.
+//   caption-gray  #7a7a7a  manuscript notices, title-page captions and other
+//                          secondary explanatory text.  A darker #707070 is a
+//                          candidate only after a printed-proof comparison.
+//   paper         #ffffff  page and reversed-out drop-cap lettering.
 #let ink = rgb("#000000")
 #let red = rgb("#A6192E")
 #let caption-gray = rgb("#7a7a7a")
@@ -189,9 +199,13 @@
 
 // ---------- Document wrapper ----------
 #let page-offset-state = state("page-offset", 0)
+// Draft builds can ask vn() to place a tiny white guide dot at each verse
+// start so the builder can measure which verses begin mid-line.
+#let label-guide-state = state("label-guide", false)
 
-#let treveris-book(running-title: "", pdf-title: "", page-offset: 0, body) = {
+#let treveris-book(running-title: "", pdf-title: "", page-offset: 0, label-guide: false, body) = {
   page-offset-state.update(page-offset)
+  label-guide-state.update(label-guide)
   set document(title: pdf-title, author: edition-title)
   set page(
     width: page-w,
@@ -292,6 +306,20 @@
         box(width: chap-width, align(right, chap-text(chap))),
       )
     } else {
+      if label-guide-state.get() {
+        place(
+          bottom + left,
+          dx: 0pt,
+          dy: 0pt,
+          text(
+            size: 1pt,
+            fill: paper,
+            top-edge: "baseline",
+            bottom-edge: "baseline",
+            ".",
+          ),
+        )
+      }
       let dx = -vn-shift * nudge
       place(
         bottom + left,
@@ -301,6 +329,36 @@
     }
   })
   h(-0.01pt)
+  // Keep a zero-width verse marker with the word that follows it when the
+  // line breaks just before the verse begins.
+  if chap == none { text("\u{2060}") }
+}
+
+// A verse that begins partway through a line gets a small, zero-width raised
+// red number directly before its first word instead of a margin number.  The
+// number tucks into the preceding word space, so the measure and line breaks
+// do not change, and the marker cannot read as part of the previous verse.
+#let vn-inline(n) = {
+  box(width: 0.01pt, height: 0.01pt, context {
+    let t = text(
+      size: 5.7pt,
+      fill: red,
+      weight: "medium",
+      features: ("onum",),
+      top-edge: "cap-height",
+      bottom-edge: "baseline",
+      str(n),
+    )
+    let w = measure(t).width
+    place(
+      bottom + left,
+      dx: -w - 0.2pt,
+      dy: -2.3pt,
+      t,
+    )
+  })
+  h(-0.01pt)
+  text("\u{2060}")
 }
 
 // ---------- Inline helpers ----------

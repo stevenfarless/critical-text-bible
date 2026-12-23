@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from generate import EDITION_TITLE, esc, generate_content, typst_str  # noqa: E402
-from margin_audit import find_verse_label_nudges, verify_margin_labels  # noqa: E402
+from margin_audit import find_midline_verses, verify_verse_labels  # noqa: E402
 from usfm import parse_usfm  # noqa: E402
 
 BSB = ROOT / "usfm" / "nt" / "bsb"
@@ -87,6 +87,38 @@ ROMANS_14_DOXOLOGY = (
 FN_RE = re.compile(r"\\f\s+\+?.*?\\f\*", re.S)
 
 
+def verse_first_words(book: dict) -> dict[tuple[int, int], str]:
+    """Return the first word of each verse for label-association checks."""
+    words: dict[tuple[int, int], str] = {}
+    chapter = 1
+    current: tuple[int, int] | None = None
+
+    def walk(tokens) -> None:
+        nonlocal current
+        for token in tokens:
+            kind = token["type"]
+            if kind == "verse":
+                current = (chapter, token["number"])
+                words.setdefault(current, "")
+            elif kind == "text":
+                if current is not None and not words[current]:
+                    m = re.search(r"[^\W_]+", token["text"], re.UNICODE)
+                    if m:
+                        words[current] = m.group(0).casefold()
+            elif kind in ("add", "wj", "span", "bracket"):
+                walk(token["inlines"])
+            elif kind == "ref":
+                walk(token.get("display", []))
+
+    for event in book["events"]:
+        if event["type"] == "chapter":
+            chapter = event["number"]
+            current = None
+        elif "inlines" in event:
+            walk(event["inlines"])
+    return {key: word for key, word in words.items() if word}
+
+
 def chapter_span(text: str, ch: int) -> tuple[int, int]:
     m = re.search(rf"\\c {ch}\b", text)
     if not m:
@@ -128,6 +160,18 @@ def transform_book(code: str, text: str) -> str:
             return m.group(0)
 
         text = FN_RE.sub(trim_jhn, text)
+
+    if code == "3JN":
+        # Keep "with you face to face" on one page in the final sentence.
+        # Non-breaking spaces prevent a page break inside the phrase.
+        old_3jn = r"speak \add with you face\add* to \add face\add*."
+        new_3jn = (
+            "speak \\add with\u00a0you\u00a0face\\add*\u00a0"
+            "to\u00a0\\add face\\add*."
+        )
+        if old_3jn not in text:
+            raise ValueError("3 John 1:14 source text did not match")
+        text = text.replace(old_3jn, new_3jn, 1)
 
     if code == "ACT":
         # The BSB note at Acts 24:6 groups the TR additions for verses 6, 7,
@@ -198,8 +242,10 @@ def transform_book(code: str, text: str) -> str:
         )
         text = text.replace(old_43, new_43, 1)
 
-        # Luke 23:34a: bracket only the first sentence of verse 34, with a
-        # notice and a fuller note before the verse.
+        # Luke 23:34a: bracket only the first sentence of verse 34 and keep a
+        # footnote-only treatment.  A centered verse-wide notice could imply
+        # that the whole of verse 34 is uncertain; the bracket, note, and
+        # README all state that only the first sentence is in question.
         old_34 = (
             "\\p \\v 34 Then Jesus said, \\wj “Father, forgive them, for they do not know what "
             "they are doing.”\\wj*\\f + \\fr 23:34 \\ft Some manuscripts do not include \\fqa Then "
@@ -372,7 +418,7 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "#v(5mm)",
     ]
 
-    def about_heading(text, top=4.5):
+    def about_heading(text, top=2.5):
         if top:
             lines.append(f"#v({top}mm)")
         lines.extend([
@@ -380,7 +426,7 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
             "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
             f'  text(font: font-head, size: 10.5pt, fill: red, weight: "medium", smallcaps("{text}"))',
             "})",
-            "#v(4mm)",
+            "#v(2.5mm)",
         ])
 
     def about_para(text, gap=0, italic_gray=False):
@@ -401,8 +447,8 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "This New Testament is an independent edition based on the Berean Standard Bible (BSB). The BSB is in the public domain and provides the starting text. This is not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition."
     )
     about_para(
-        "The Critical Text Bible with Integrated and Footnoted Variants is a study edition. It keeps the BSB translation and its footnotes, restores missing verse numbers in dark-gray double brackets, and links variant notes to their verses. It is a study and review text, not a new translation or Greek text.",
-        gap=4.2,
+        "The Critical Text Bible with Integrated and Footnoted Variants is a study edition. It keeps the BSB translation, uses the BSB notes as its starting point, restores missing verse numbers in dark-gray double brackets, and links variant notes to their verses. It is a study and review text, not a new translation or Greek text.",
+        gap=3.4,
     )
 
     about_heading("What this project is")
@@ -416,7 +462,7 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
     )
     about_para(
         "The Majority Text, also called the Byzantine text, is the Greek reading found in most surviving manuscripts. The Majority Standard Bible (MSB), also called the Majority Bible, is a public-domain English New Testament translated from the Robinson-Pierpont Byzantine Majority Text. The BSB marks Majority readings with BYZ. The Majority Bible is a useful comparison, but it is not the starting text or main text of this edition.",
-        gap=4.2,
+        gap=3.4,
     )
     about_para(
         "The Textus Receptus (TR) is the printed Greek New Testament behind the King James Version (KJV). The BSB source key defines TR as Scrivener’s and Stephanus’s editions. The Majority Text and TR are close, but not identical. Neither is the main text of this edition.",
@@ -429,20 +475,20 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "No existing BSB verse is rewritten. Variant readings remain in footnotes. Philippians 4:13 shows how this works. The body keeps the BSB wording, “through Christ who gives me strength.” The BSB footnote gives the critical reading, “in the One who gives me strength,” and the Majority Text and Textus Receptus reading, “in Christ who gives me strength.”"
     )
     about_para(
-        "The BSB footnotes are retained, except where a note is adjusted for a restored verse. They are the BSB’s selected notes, not a complete textual apparatus, and they do not list every Greek manuscript or every small difference. Notes on restored verses are added by this edition and keep the BSB witness labels and cross-references.",
-        gap=4.2,
+        "The BSB notes are generally retained. This edition adds, expands, replaces, or moves notes to explain restored verses and major bracketed passages: Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and Luke 23:34a. They are selected notes, not a complete textual apparatus, and do not list every manuscript or small difference. Notes on restored verses keep the BSB witness labels and cross-references where possible.",
+        gap=2.4,
     )
     about_para(
-        "Verses absent from the BSB verse numbering are restored in dark-gray double brackets. This edition restores sixteen single verses and Romans 14:24–26, nineteen verses in all. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Many of these verses are familiar from the King James Version; they are set in brackets because they are not part of the critical-text main line. Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and the first sentence of Luke 23:34 are also set in double brackets with manuscript notes.",
-        gap=4.2,
+        "Verses absent from the BSB verse numbering are restored in dark-gray double brackets. This edition restores sixteen single verses and Romans 14:24–26, nineteen verses in all. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Many are familiar from the King James Version; they are bracketed because they are not in the critical-text main line. Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and the first sentence of Luke 23:34 are also set in double brackets with manuscript notes; Luke 23:34a has a footnote only.",
+        gap=2.4,
     )
 
     about_heading("How to use the notes")
     about_para(
-        "Each footnote marker links to its note, and each note number links back to the verse. The contents links to the New Testament, each book, and each chapter; PDF bookmarks give the same navigation. When a note cites BYZ, compare the Majority Bible (MSB). When a note cites TR, compare the King James Version (KJV). Modern critical editions are cited by short labels: NA (Nestle-Aland), SBL (SBL Greek New Testament), ECM (Editio Critica Maior), NE (Eberhard Nestle), and WH (Westcott and Hort)."
+        "Footnotes use short witness labels. Greek editions: NA (Nestle-Aland), SBL (SBL Greek New Testament), ECM (Editio Critica Maior), NE (Eberhard Nestle), WH (Westcott and Hort). Manuscript tradition: BYZ (Byzantine, or Majority Text). Ancient versions: LXX (Septuagint), PT (Peshitta), HF (Harklean Syriac). Other witness: DSS (Dead Sea Scrolls). TR (Textus Receptus) and BSB (Berean Standard Bible) are also cited. For BYZ notes, compare the MSB; for TR notes, compare the KJV. Footnote markers link to notes; note numbers link back to the verse."
     )
 
-    about_heading("Source attribution", top=5)
+    about_heading("Source attribution", top=3.0)
     source_para = (
         "Source text: The Holy Bible, Berean Standard Bible, BSB, produced in "
         "cooperation with Bible Hub, Discovery Bible, OpenBible.com, and the "
@@ -451,8 +497,8 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
     )
     about_para(source_para)
     about_para(
-        "This edition is a study and review text. It is not a new translation.",
-        gap=4.5,
+        "A study and review text, not a new translation.",
+        gap=2.4,
         italic_gray=True,
     )
     lines += [
@@ -470,6 +516,10 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "#v(2.5mm)",
     ]
     for code, title, chapters in book_infos:
+        if code == "1PE":
+            # Balance the four contents pages: James ends p. 6, and
+            # 1 Peter through Revelation fill p. 7.
+            lines.append("#pagebreak()")
         lines.append(contents_line(code, title, chapters))
     lines += [
         "#pagebreak()",
@@ -544,12 +594,9 @@ def main() -> None:
     book_pages: dict[str, int] = {}
     chapter_pages: dict[tuple[str, int], int] = {}
 
-    for idx, (code, title, chapters) in enumerate(book_infos, start=1):
-        parsed, _ = transformed[code]
-        expected_labels: list[tuple[int, int]] = []
-        start_display = front_count + pages_so_far + 1
-        source = OUT_DIR / f"{code}.typ"
-        prefix = (
+    def book_prefix(code: str, title: str, idx: int, start_display: int,
+                    guide: bool) -> str:
+        return (
             '#import "../../src/treveris.typ": *\n'
             "#show: doc => {\n"
             f"  counter(page).update({start_display})\n"
@@ -557,11 +604,21 @@ def main() -> None:
             f"    running-title: {typst_str(title)},\n"
             f"    pdf-title: {typst_str(title + ' — ' + EDITION_TITLE + ' (Treveris-style proof)')},\n"
             f"    page-offset: {start_display - 1},\n"
+            f"    label-guide: {str(guide).lower()},\n"
             "  )(doc)\n"
             "}\n"
             f"#metadata((book: {typst_str(title)}, bookidx: {idx}, opening: true))\n"
             f"#heading(level: 1, outlined: true, bookmarked: true)[{esc(title)}]\n"
         )
+
+    for idx, (code, title, chapters) in enumerate(book_infos, start=1):
+        parsed, _ = transformed[code]
+        expected_labels: list[tuple[int, int]] = []
+        start_display = front_count + pages_so_far + 1
+        source = OUT_DIR / f"{code}.typ"
+        pdf = PDF_DIR / f"{code}.pdf"
+        # Draft pass: every verse uses a margin label plus a tiny white guide
+        # dot at its exact start position.
         content = generate_content(
             parsed,
             display_title=title,
@@ -569,21 +626,33 @@ def main() -> None:
             book_idx=idx,
             label_log=expected_labels,
         )
-        source.write_text(prefix + content, encoding="utf-8")
-        pdf = PDF_DIR / f"{code}.pdf"
+        source.write_text(
+            book_prefix(code, title, idx, start_display, guide=True) + content,
+            encoding="utf-8",
+        )
         compile_typst(source, pdf)
-        nudges = find_verse_label_nudges(pdf, expected_labels)
-        if nudges:
-            content = generate_content(
-                parsed,
-                display_title=title,
-                shift_counts=nudges,
-                book_key=code,
-                book_idx=idx,
-            )
-            source.write_text(prefix + content, encoding="utf-8")
-            compile_typst(source, pdf)
-        verify_margin_labels(pdf, expected_labels)
+        midline = find_midline_verses(pdf, expected_labels)
+        # Final pass: mid-line verses switch to inline raised numbers; the
+        # zero-width markers preserve the draft line breaks.
+        content = generate_content(
+            parsed,
+            display_title=title,
+            inline_verses=midline,
+            book_key=code,
+            book_idx=idx,
+        )
+        source.write_text(
+            book_prefix(code, title, idx, start_display, guide=False) + content,
+            encoding="utf-8",
+        )
+        compile_typst(source, pdf)
+        stats = verify_verse_labels(
+            pdf,
+            expected_labels,
+            midline,
+            first_words=verse_first_words(parsed),
+            book_code=code,
+        )
         with fitz.open(pdf) as d:
             page_count = d.page_count
             toc = d.get_toc()
@@ -601,8 +670,10 @@ def main() -> None:
             chapter_pages[(code, n)] = start_display + chap_local[n] - 2
         book_pdfs.append(pdf)
         pages_so_far += page_count
-        nudge_note = f", nudged {len(nudges)} labels" if nudges else ""
-        print(f"Wrote {code}: {page_count} pages (starts at page {start_display}{nudge_note})")
+        label_note = (
+            f", {stats['inline']} inline / {stats['margin']} margin labels"
+        )
+        print(f"Wrote {code}: {page_count} pages (starts at page {start_display}{label_note})")
 
     # 3. Merge front matter and all books, replace contents links with real
     #    internal links, add the outline, and save the proof.

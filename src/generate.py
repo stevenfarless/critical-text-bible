@@ -11,10 +11,13 @@ EDITION_TITLE = "The Critical Text Bible with Integrated and Footnoted Variants"
 
 TYPST_SPECIAL = set("\\#$*_[]@<>~`;")
 
-# Two or more verses can start on the same typeset line.  build_nt.py measures
-# the draft layout and passes the number of slots each label must move left,
-# keyed by (chapter, verse) in the active book.
+# Two or more verses can start on the same typeset line in margin-only builds
+# (for example the Philippians proof).  For those, build.py measures the draft
+# layout and passes the number of slots each label must move left.  The full
+# New Testament build instead passes inline_verses to use raised inline
+# numbers at mid-line verse starts, so each margin label stands alone.
 SHIFT_ACTIVE = [{}]
+INLINE_ACTIVE = [set()]
 LABEL_LOG = [None]
 CURRENT_CHAPTER = [1]
 MINOR_WORDS = {
@@ -115,7 +118,10 @@ def gen_inline(tokens, chap: int | None = None):
             return f"#vn({n}, chap: {c});"
         if LABEL_LOG[0] is not None:
             LABEL_LOG[0].append((CURRENT_CHAPTER[0], n))
-        count = SHIFT_ACTIVE[0].get((CURRENT_CHAPTER[0], n), 0)
+        key = (CURRENT_CHAPTER[0], n)
+        if key in INLINE_ACTIVE[0]:
+            return f"#vn-inline({n});"
+        count = SHIFT_ACTIVE[0].get(key, 0)
         if count:
             return f"#vn({n}, nudge: {count});"
         return f"#vn({n});"
@@ -176,11 +182,15 @@ def gen_qr(tokens, chap: int | None = None):
             else:
                 if LABEL_LOG[0] is not None:
                     LABEL_LOG[0].append((CURRENT_CHAPTER[0], t["number"]))
-                count = SHIFT_ACTIVE[0].get((CURRENT_CHAPTER[0], t["number"]), 0)
-                if count:
-                    parts.append(f"#vn({t['number']}, nudge: {count});")
+                key = (CURRENT_CHAPTER[0], t["number"])
+                if key in INLINE_ACTIVE[0]:
+                    parts.append(f"#vn-inline({t['number']});")
                 else:
-                    parts.append(f"#vn({t['number']});")
+                    count = SHIFT_ACTIVE[0].get(key, 0)
+                    if count:
+                        parts.append(f"#vn({t['number']}, nudge: {count});")
+                    else:
+                        parts.append(f"#vn({t['number']});")
         else:
             buf.append(t)
     flush()
@@ -254,16 +264,21 @@ def line_markup(ev, chap=None):
 
 def generate_content(book: dict, *, display_title: str | None = None,
                      pagebreak_before_chapters=None, shift_counts=None,
+                     inline_verses=None,
                      book_key: str | None = None, book_idx: int = 0,
                      label_log: list | None = None) -> str:
     events = book["events"]
     CURRENT_CHAPTER[0] = 1
     SHIFT_ACTIVE[0] = dict(shift_counts or {})
+    INLINE_ACTIVE[0] = set(inline_verses or ())
     LABEL_LOG[0] = label_log
     title = display_title or book["title"]
     lines = [f"#book-title[{esc(title)}]"]
     # None means every chapter after the first starts on a new page.  Pass a
     # set of chapter numbers to limit the page breaks to those chapters.
+    # The chapter-per-page policy is retained by decision on issue #2; short
+    # chapter-ending pages (such as the sparse Matthew pages) are an accepted
+    # consequence of that policy.
     pagebreak_set = None if pagebreak_before_chapters is None else set(pagebreak_before_chapters)
     seen_chapter = False
 
@@ -636,13 +651,17 @@ def generate_content(book: dict, *, display_title: str | None = None,
     return "\n".join(lines) + "\n"
 
 
-def write_build(project: Path, *, php_shift_counts=None, php_labels: list | None = None):
+def write_build(project: Path, *, php_shift_counts=None, php_inline_verses=None,
+                php_labels: list | None = None):
     build = project / "build"
     build.mkdir(exist_ok=True)
 
     include_import = '#import "../src/treveris.typ": *\n'
     php = parse_usfm(project / "usfm" / "PHP.usfm")
-    php_content = generate_content(php, shift_counts=php_shift_counts, label_log=php_labels)
+    php_content = generate_content(
+        php, shift_counts=php_shift_counts, inline_verses=php_inline_verses,
+        label_log=php_labels,
+    )
     (build / "philippians-content.typ").write_text(include_import + php_content, encoding="utf-8")
     (build / "philippians.typ").write_text(
         '#import "../src/treveris.typ": *\n'
