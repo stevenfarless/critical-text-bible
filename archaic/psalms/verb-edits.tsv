@@ -1,0 +1,22 @@
+ref	word_index	from	to	reason
+30:11	13	clothed	clothedst	coordinated past with peeledst
+39:11	4	correct	correctest	coordinated present with disciplinest
+44:2	10	planted	plantedst	coordinated past with drovest (next line)
+44:2	19	cast	didst cast	coordinated past with crushedst (next line)
+65:4	8	bring	bringest	coordinated present with choosest (next line)
+65:9	7	water	waterest	coordinated present with attendest
+65:10	6	level	levelest	coordinated present with soakest
+65:10	15	bless	blessest	coordinated present with softenest
+67:4	17	lead	leadest	coordinated present with judgest (next line)
+73:20	13	despise	despisest	coordinated present with awakenest
+74:2	10	redeemed	redeemedst	coordinated past with purchasedst (next line)
+80:8	13	transplanted	transplantedst	coordinated past with drovest
+83:18	12	are	art	"predicate after ""Thou alone, whose name is the LORD,"""
+86:10	6	perform	performest	coordinated present with art (great)
+94:12	10	teach	teachest	coordinated present with disciplinest (next line)
+138:3	13	strengthened	strengthenedst	coordinated past with emboldenedst
+145:16	6	satisfy	satisfiest	coordinated present with openest (next line)
+21:2	8	have	hast	coordinated auxiliary with hast granted
+30:1	14	have	hast	coordinated auxiliary with hast lifted
+80:5	10	made	madest	coordinated past with feddest
+89:43	10	have	hast	coordinated auxiliary with hast bent

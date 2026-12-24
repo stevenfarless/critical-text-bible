@@ -96,10 +96,12 @@
   let contents = metas.filter(m => m.value.at("contents", default: false))
   let about = metas.filter(m => m.value.at("about", default: false))
   let testament = metas.filter(m => m.value.at("testament", default: false))
+  let body = metas.filter(m => m.value.at("body", default: false))
   let contents-pg = if contents.len() > 0 { contents.first().location().page() } else { 999999 }
   let about-pg = if about.len() > 0 { about.first().location().page() } else { 999999 }
   let testament-pg = if testament.len() > 0 { testament.first().location().page() } else { 999999 }
-  if contents.len() > 0 and phys >= contents-pg and phys < testament-pg {
+  let body-pg = if body.len() > 0 { body.first().location().page() } else { 999999 }
+  if contents.len() > 0 and phys >= contents-pg and phys < testament-pg and phys < body-pg {
     if phys > contents-pg {
       let recto = calc.odd(pg)
       return block(above: 0pt, below: 0pt, width: 100%, {
@@ -130,7 +132,7 @@
       ))
     })
   }
-  if testament.len() > 0 and phys >= testament-pg { return none }
+  if testament.len() > 0 and phys >= testament-pg and phys < body-pg { return none }
   let recto = calc.odd(pg)
   // Multi-book documents tag chapter metadata with a book and book index.
   // Then the running head follows the current book and counts its chapters.
@@ -203,10 +205,10 @@
 // start so the builder can measure which verses begin mid-line.
 #let label-guide-state = state("label-guide", false)
 
-#let treveris-book(running-title: "", pdf-title: "", page-offset: 0, label-guide: false, body) = {
+#let treveris-book(running-title: "", pdf-title: "", author: edition-title, page-offset: 0, label-guide: false, body) = {
   page-offset-state.update(page-offset)
   label-guide-state.update(label-guide)
-  set document(title: pdf-title, author: edition-title)
+  set document(title: pdf-title, author: author)
   set page(
     width: page-w,
     height: page-h,

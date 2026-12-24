@@ -7,6 +7,8 @@ This is an independent edition. It is not the official BSB, and it is not a new 
 **Read or download:** <https://stevenfarless.github.io/critical-text-bible/>  
 **Direct PDF:** <https://stevenfarless.github.io/critical-text-bible/new-testament-proof.pdf>
 
+**Prerelease — The Archaic Psalms:** [the-archaic-psalms-v0.1.0-alpha.1.pdf](the-archaic-psalms-v0.1.0-alpha.1.pdf) · [notes and files](archaic/psalms/README.md)
+
 ## What this edition is
 
 - **Main text:** the BSB text, with restored verses in brackets. Existing BSB wording is unchanged; added verses appear only in brackets. The BSB New Testament follows a critical-text base. The main text is not replaced with Majority Text or Textus Receptus readings. For example, Philippians 4:13 keeps the BSB wording (“through Christ who gives me strength”); the footnote gives the critical reading (“in the One who gives me strength”) and the Majority Text and Textus Receptus reading (“in Christ who gives me strength”).
@@ -35,6 +37,22 @@ GitHub Pages publishes the site from the `main` branch, `/docs` folder:
 
 The landing page is at <https://stevenfarless.github.io/critical-text-bible/>.
 
+## Prerelease: The Archaic Psalms
+
+The Archaic Psalms is a prerelease stylistic edition of the public-domain BSB Psalms in traditional second-person singular English, using thou, thee, thy, and thine. It is a stylistic adaptation, not a new translation from Hebrew and not the official BSB.
+
+**Archaic forms appear only in the Psalms.** The New Testament is not converted, and quotations of the Psalms in the New Testament keep the modern BSB wording.
+
+The change is an English stylistic convention. Hebrew, the source language of the Psalms, and Greek, the source language of the New Testament, have no separate reverential second-person singular pronoun. This edition makes no claim about a reverential pronoun in those languages.
+
+- **Rule:** Archaic forms are used only in designated poetic passages that directly address God or Christ. Pronouns and their matching verbs convert together (You → Thou or Thee; Your → Thy or Thine; Yours → Thine; Yourself → Thyself). Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase.
+- **Kept modern:** Human addressees, self-address, personified addressees, and uncertain addressees keep modern BSB forms. The 19 human-addressed pronouns are in Psalms 14:6; 22:23; 45:2, 5, 16; 50:19–21; 52:2–4; 69:32; 81:7; 82:6; 91:5, 8, 13; 115:11; and 128:3. Four REVIEW pronouns stay modern in Psalm 45:6–7 and Psalm 87:7.
+- **Scope for v0.1.0-alpha.1:** All 150 Psalms are in view. The body text has 1,498 capitalised pronoun candidates: 1,475 pronouns and 469 verbs convert; 19 human-addressed pronouns and 4 REVIEW pronouns stay modern. Headings, superscriptions, footnotes, and cross-references keep the modern BSB wording. No USFM marker is changed, and `usfm/PSA.usfm` is unchanged.
+- **Audit files:** Every candidate has a row in `archaic/psalms/decisions.tsv`; every conversion and REVIEW item is in `archaic/psalms/conversion-log.tsv`. Reviewed coordinated-verb fixes are in `archaic/psalms/verb-edits.tsv`.
+- **PDF:** 257 pages, with a title page, edition notice, 150 linked contents entries, and 151 bookmarks.
+
+Files: [prerelease notes](archaic/psalms/README.md), [converted USFM](archaic/psalms/PSA-archaic.usfm), [decision table](archaic/psalms/decisions.tsv), [conversion log](archaic/psalms/conversion-log.tsv), and [PDF](the-archaic-psalms-v0.1.0-alpha.1.pdf).
+
 ## Layout and typography
 
 - Proof page size: 140 × 216 mm (5.512 × 8.504 in); the print trim size is not yet decided
@@ -52,21 +70,26 @@ The landing page is at <https://stevenfarless.github.io/critical-text-bible/>.
 build_nt.py                     full New Testament builder and link merger
 build.py                        Philippians and Psalm 1 proof builder
 build_full.py                   full 150-Psalms proof builder
+build_archaic.py                The Archaic Psalms prerelease PDF builder
 build/make_variant_previews.py  optional variant-preview showcase builder
 src/usfm.py                     small USFM parser
+src/archaic.py                  Archaic Psalms scanner, decision tool, and converter
 src/generate.py                 USFM to Typst content generator
 src/treveris.typ                page, type, heading, footnote, and drop-cap styles
 src/droplet/                    vendored drop-cap layout code (MIT; see LICENSE)
 usfm/nt/bsb/                    27 Berean Standard Bible New Testament USFM books
 usfm/nt/msb/                    27 Majority Standard Bible New Testament books (reference)
 usfm/PHP.usfm                   Philippians proof source
-usfm/PSA.usfm                   Psalms proof source
+usfm/PSA.usfm                   Psalms proof source (unchanged)
+archaic/psalms/                 Archaic Psalms USFM, decisions, verb edits, conversion log, notes
+tests/test_archaic.py           Archaic Psalms preservation and conversion tests
 fonts/                          fonts used by the Typst build
 docs/                           GitHub Pages landing page and published PDF
 new-testament-proof.pdf         full New Testament proof
 philippians-treveris-proof.pdf  Philippians layout proof
 psalm1-proof.pdf                Psalm 1 and Psalm 3 feature proof
 psalms-full-proof.pdf           full Psalms layout proof
+the-archaic-psalms-v0.1.0-alpha.1.pdf  The Archaic Psalms prerelease
 ```
 
 `bin/`, `build/`, `preview/`, and Python cache files are ignored by git. `build/` holds generated intermediate files plus the tracked helper script `build/make_variant_previews.py`. `preview/` holds generated PNG and PDF previews. `bin/` holds the local Typst binary needed by the build scripts.
@@ -93,6 +116,14 @@ python3 build.py --preview        # also render PNG pages into preview/
 # Full Psalms proof
 python3 build_full.py
 python3 build_full.py --preview   # also render PNG pages into preview/psalms-full/
+
+# The Archaic Psalms prerelease PDF (uses archaic/psalms/PSA-archaic.usfm)
+python3 build_archaic.py
+
+# Rebuild the converted text and its audit files, then the PDF
+python3 src/archaic.py write-decisions   # only after a converter role or addressee change
+python3 src/archaic.py convert
+python3 build_archaic.py
 
 # Parser tests (USFM marker handling and current BSB files)
 python3 -m unittest discover -s tests
