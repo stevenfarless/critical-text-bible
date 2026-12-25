@@ -31,9 +31,12 @@ The current New Testament proof is a 625-page PDF. It contains a title page, the
 
 GitHub Pages publishes the site from the `main` branch, `/docs` folder:
 
-- `docs/index.html` — landing page with a download button and embedded PDF viewer
-- `docs/new-testament-proof.pdf` — published copy of the current proof
+- `docs/index.html` — landing page with download buttons and embedded PDF viewers for the New Testament proof and The Archaic Psalms prerelease
+- `docs/new-testament-proof.pdf` — published copy of the current New Testament proof
+- `docs/the-archaic-psalms-v0.1.0-alpha.1.pdf` — published copy of The Archaic Psalms prerelease
 - `docs/.nojekyll` — tells GitHub Pages to serve the files as they are
+
+The two PDF viewers sit side by side on wide screens and stack on narrow screens.
 
 The landing page is at <https://stevenfarless.github.io/critical-text-bible/>.
 
@@ -84,7 +87,7 @@ usfm/PSA.usfm                   Psalms proof source (unchanged)
 archaic/psalms/                 Archaic Psalms USFM, decisions, verb edits, conversion log, notes
 tests/test_archaic.py           Archaic Psalms preservation and conversion tests
 fonts/                          fonts used by the Typst build
-docs/                           GitHub Pages landing page and published PDF
+docs/                           GitHub Pages landing page and published PDFs
 new-testament-proof.pdf         full New Testament proof
 philippians-treveris-proof.pdf  Philippians layout proof
 psalm1-proof.pdf                Psalm 1 and Psalm 3 feature proof
@@ -117,7 +120,7 @@ python3 build.py --preview        # also render PNG pages into preview/
 python3 build_full.py
 python3 build_full.py --preview   # also render PNG pages into preview/psalms-full/
 
-# The Archaic Psalms prerelease PDF (uses archaic/psalms/PSA-archaic.usfm)
+# The Archaic Psalms prerelease PDF: writes the PDF and copies it to docs/ for GitHub Pages
 python3 build_archaic.py
 
 # Rebuild the converted text and its audit files, then the PDF
@@ -138,8 +141,8 @@ python3 build/make_variant_previews.py
 
 ### Updating the published site
 
-1. Run `python3 build_nt.py`.
-2. Commit the changed `new-testament-proof.pdf` and `docs/new-testament-proof.pdf`. Commit `docs/index.html` and source changes if they changed.
+1. Run `python3 build_nt.py`. When the Psalms prerelease changes, also run `python3 build_archaic.py`.
+2. Commit the changed PDFs and their copies in `docs/`. Commit `docs/index.html` and source changes if they changed.
 3. Push to `main`. GitHub Pages rebuilds from `/docs` automatically.
 
 ## Source attribution

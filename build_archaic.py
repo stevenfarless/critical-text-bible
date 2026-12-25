@@ -4,11 +4,12 @@
     python3 build_archaic.py
 
 Inputs: archaic/psalms/PSA-archaic.usfm, fonts/, src/treveris.typ
-Output: the-archaic-psalms-v0.1.0-alpha.1.pdf
+Output: the-archaic-psalms-v0.1.0-alpha.1.pdf (also copied to docs/ for GitHub Pages)
 """
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -26,6 +27,7 @@ TITLE = "The Archaic Psalms"
 SOURCE = ROOT / "archaic" / "psalms" / "PSA-archaic.usfm"
 OUTPUT = ROOT / f"the-archaic-psalms-v{VERSION}.pdf"
 PDF_TITLE = f"{TITLE} — Prerelease v{VERSION}"
+DOCS = ROOT / "docs"
 
 
 def front_matter() -> str:
@@ -218,6 +220,9 @@ def main() -> None:
     if result.returncode != 0:
         raise SystemExit(result.returncode)
     print(f"Wrote {OUTPUT.relative_to(ROOT)}")
+    published = DOCS / OUTPUT.name
+    shutil.copy2(OUTPUT, published)
+    print(f"Wrote {published.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
