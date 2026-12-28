@@ -7,7 +7,7 @@ This is an independent edition. It is not the official BSB, and it is not a new 
 **Read or download:** <https://stevenfarless.github.io/critical-text-bible/>  
 **Direct PDF:** <https://stevenfarless.github.io/critical-text-bible/new-testament-proof.pdf>
 
-**Prerelease — The Psalms in Thee and Thou:** [the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf](the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf) · [notes and files](archaic/psalms/README.md)
+**Prerelease — The Psalms in Thee and Thou:** [PDF](the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf) and [notes and files](archaic/psalms/README.md)
 
 ## What this edition is
 

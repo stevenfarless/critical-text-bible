@@ -43,9 +43,9 @@ def front_matter() -> str:
         "  v(26mm)",
         '  align(center, text(font: font-head, size: 10pt, fill: red, weight: "medium", tracking: 0.5pt, smallcaps("Prerelease")))',
         "  v(2mm)",
-        f'  align(center, text(font: font-head, size: 9.5pt, fill: ink)[Version v{VERSION} · December 2026])',
+        f'  align(center, text(font: font-head, size: 9.5pt, fill: ink)[Version v{VERSION}, December 2026])',
         "  v(24mm)",
-        '  align(center, text(font: font-head, size: 8.5pt, fill: caption-gray)[Psalms only · Thee and thou for God and Christ])',
+        '  align(center, text(font: font-head, size: 8.5pt, fill: caption-gray)[Psalms only. Thee and thou are used when the Psalms address God or Christ.])',
         "})",
         "#pagebreak()",
         "#metadata((about: true))",
@@ -122,7 +122,7 @@ def front_matter() -> str:
         gap=2.4,
     )
     para(
-        "Prerelease v0.1.0-alpha.1 · December 2026 · Psalms only · English stylistic convention",
+        "Prerelease v0.1.0-alpha.1, December 2026. The choice of thee and thou is an English stylistic convention.",
         gap=3.2,
         italic_gray=True,
     )

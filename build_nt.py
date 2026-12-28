@@ -409,8 +409,6 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         '  align(center, text(font: font-head, size: 15pt, fill: red, weight: "medium", tracking: 0.5pt, smallcaps("The New Testament")))',
         "  v(20mm)",
         '  align(center, text(font: font-head, size: 10pt, fill: ink, style: "italic")[An enhanced edition based on the Berean Standard Bible (BSB)])',
-        "  v(2.5mm)",
-        '  align(center, text(font: font-head, size: 8.5pt, fill: caption-gray)[Critical-text base · Footnote variants · Restored verse numbers])',
         "})",
         "#pagebreak()",
         "#metadata((about: true))",
