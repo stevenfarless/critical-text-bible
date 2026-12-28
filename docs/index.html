@@ -87,7 +87,18 @@
       align-items: start;
     }
     @media (min-width: 980px) {
-      .viewers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .viewers {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 0;
+      }
+      @supports (grid-template-rows: subgrid) {
+        .edition {
+          display: grid;
+          grid-row: span 7;
+          grid-template-rows: subgrid;
+          row-gap: 0;
+        }
+      }
     }
     .edition { min-width: 0; }
     .edition .kicker { margin: 0 0 0.35rem; }
