@@ -37,7 +37,7 @@ def front_matter() -> str:
         "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
         '  align(center, text(font: font-head, size: 15pt, fill: red, weight: "medium", tracking: 0.3pt, smallcaps("The Psalms in Thee and Thou")))',
         "  v(3mm)",
-        '  align(center, text(font: font-head, size: 11.5pt, fill: ink, style: "italic")[A stylistic edition of the Psalms in traditional English])',
+        '  align(center, text(font: font-head, size: 11.5pt, fill: ink, style: "italic")[The 150 Psalms in traditional second-person singular English])',
         "  v(2.5mm)",
         '  align(center, text(font: font-head, size: 9pt, fill: caption-gray)[from the Berean Standard Bible])',
         "  v(26mm)",
@@ -86,16 +86,16 @@ def front_matter() -> str:
         "This prerelease sets the 150 Psalms of the public-domain Berean Standard Bible (BSB) in traditional second-person singular English. It is a stylistic adaptation of the BSB Psalms, not a new translation from Hebrew and not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition."
     )
     para(
-        "Thee and thou appear only in the Psalms. This prerelease does not cover the New Testament. Quotations of the Psalms in the New Testament keep the modern BSB wording. Headings, superscriptions, footnotes, and cross-references keep the modern BSB wording too.",
+        "Thee and thou are used only in the Psalms. This prerelease does not cover the New Testament. Quotations of the Psalms in the New Testament keep the modern BSB wording. Headings, superscriptions, footnotes, and cross-references also keep the modern BSB wording.",
         gap=3.2,
     )
 
     heading("The rule")
     para(
-        "Thee and thou are used only in designated poetic passages that directly address God or Christ. The conversion applies to second-person pronouns and their matching verbs: You becomes Thou or Thee; Your becomes Thy or Thine; Yours becomes Thine; Yourself becomes Thyself. Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase."
+        "Thee and thou are used only in designated poetic passages that directly address God or Christ. The change applies to second-person pronouns and their matching verbs: You becomes Thou or Thee; Your becomes Thy or Thine; Yours becomes Thine; Yourself becomes Thyself. Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase."
     )
     para(
-        "Modern forms stay when the addressee is a human, when the speaker addresses himself, when the addressee is personified, or when the addressee is uncertain. Of 1,498 capitalised second-person pronouns in the Psalm body, 1,475 are converted. Nineteen pronouns in human-addressed verses stay modern. Four pronouns in three debated verses stay modern and are logged as REVIEW items. In all, 469 verbs are converted. The other 48 Psalms have no approved conversion in the body and keep the BSB wording.",
+        "Modern forms stay when the addressee is a human, when the speaker addresses himself, when the addressee is personified, or when the addressee is uncertain. This edition changes 1,475 of the 1,498 capitalised second-person pronouns in the Psalm body and 469 matching verbs. Nineteen pronouns in human-addressed verses stay modern. Four pronouns in three debated verses stay modern and are logged as REVIEW items. The other 48 Psalms have no approved conversion in the body and keep the BSB wording.",
         gap=2.6,
     )
 
@@ -120,11 +120,6 @@ def front_matter() -> str:
     para(
         "Every converted pronoun and verb, and every REVIEW row, is recorded in the files under archaic/psalms. The source file usfm/PSA.usfm is unchanged. See README.md and archaic/psalms/README.md for the decision table, verb edits, conversion log, and rebuild commands.",
         gap=2.4,
-    )
-    para(
-        "Prerelease v0.1.0-alpha.1, December 2026. The choice of thee and thou is an English stylistic convention.",
-        gap=3.2,
-        italic_gray=True,
     )
 
     lines.extend([

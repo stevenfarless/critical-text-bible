@@ -408,7 +408,7 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "  v(20mm)",
         '  align(center, text(font: font-head, size: 15pt, fill: red, weight: "medium", tracking: 0.5pt, smallcaps("The New Testament")))',
         "  v(20mm)",
-        '  align(center, text(font: font-head, size: 10pt, fill: ink, style: "italic")[An enhanced edition based on the Berean Standard Bible (BSB)])',
+        '  align(center, text(font: font-head, size: 10pt, fill: ink, style: "italic")[A study edition based on the Berean Standard Bible (BSB)])',
         "})",
         "#pagebreak()",
         "#metadata((about: true))",
@@ -449,13 +449,13 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "This New Testament is an independent edition based on the Berean Standard Bible (BSB). The BSB is in the public domain and provides the starting text. This is not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition."
     )
     about_para(
-        "The Critical Text Bible with Integrated and Footnoted Variants is a study edition. It keeps the BSB translation, uses the BSB notes as its starting point, restores missing verse numbers in dark-gray double brackets, and links variant notes to their verses. It is a study and review text, not a new translation or Greek text.",
+        "The Critical Text Bible with Integrated and Footnoted Variants keeps the BSB translation, uses the BSB notes as its starting point, restores missing verse numbers in dark-gray double brackets, and links variant notes to their verses. It is a study and review text, not a new translation or Greek text.",
         gap=3.4,
     )
 
-    about_heading("What this project is")
+    about_heading("What this edition is")
     about_para(
-        "The body text is the BSB text, with restored verses in brackets. The BSB New Testament follows a critical-text base: a modern reconstruction of the Greek New Testament from the earliest manuscripts. This edition does not replace the BSB text with the Majority Text or the Textus Receptus. Variant readings stay in footnotes."
+        "The body uses the BSB translation, with restored verses in brackets. The BSB New Testament follows a critical-text base: a modern reconstruction of the Greek New Testament from the earliest manuscripts. This edition does not replace the BSB text with the Majority Text or the Textus Receptus. Variant readings stay in footnotes."
     )
 
     about_heading("Critical text, Majority Text, and Textus Receptus")
@@ -477,7 +477,7 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "No existing BSB verse is rewritten. Variant readings remain in footnotes. Philippians 4:13 shows how this works. The body keeps the BSB wording, “through Christ who gives me strength.” The BSB footnote gives the critical reading, “in the One who gives me strength,” and the Majority Text and Textus Receptus reading, “in Christ who gives me strength.”"
     )
     about_para(
-        "The BSB notes are generally retained. This edition adds, expands, replaces, or moves notes to explain restored verses and major bracketed passages: Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and Luke 23:34a. They are selected notes, not a complete textual apparatus, and do not list every manuscript or small difference. Notes on restored verses keep the BSB witness labels and cross-references where possible.",
+        "The BSB notes are the starting point. This edition adds, expands, replaces, or moves notes where restored verses and major bracketed passages need them: Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and Luke 23:34a. These are selected notes, not a complete textual apparatus. They do not list every manuscript or small difference. Notes on restored verses keep the BSB witness labels and cross-references where possible.",
         gap=2.4,
     )
     about_para(
@@ -498,11 +498,6 @@ def front_matter(book_infos: list[tuple[str, str, list[int]]]) -> str:
         "public domain on April 30, 2023 (CC0 1.0)."
     )
     about_para(source_para)
-    about_para(
-        "A study and review text, not a new translation.",
-        gap=2.4,
-        italic_gray=True,
-    )
     lines += [
         "#pagebreak()",
         "#metadata((contents: true))",

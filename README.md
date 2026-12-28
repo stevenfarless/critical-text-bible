@@ -1,27 +1,32 @@
 # The Critical Text Bible with Integrated and Footnoted Variants
 
-A study edition of the New Testament. The body text is the Berean Standard Bible (BSB) text, with restored verses in dark-gray double brackets. The BSB notes are generally retained, with additions, expansions, replacements, or relocations where needed for restored verses and major bracketed passages.
+A study edition of the New Testament. The body text is the Berean Standard Bible (BSB), with restored verses in dark-gray double brackets. The BSB notes are the starting point; this edition adds, expands, replaces, or moves notes where restored verses and major bracketed passages need them.
 
 This is an independent edition. It is not the official BSB, and it is not a new translation or a new Greek text.
 
-**Read or download:** <https://stevenfarless.github.io/critical-text-bible/>  
-**Direct PDF:** <https://stevenfarless.github.io/critical-text-bible/new-testament-proof.pdf>
+Read or download: <https://stevenfarless.github.io/critical-text-bible/>
 
-**Prerelease — The Psalms in Thee and Thou:** [PDF](the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf) and [notes and files](archaic/psalms/README.md)
+Direct PDF: <https://stevenfarless.github.io/critical-text-bible/new-testament-proof.pdf>
+
+The Psalms in Thee and Thou (prerelease): [PDF](the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf) and [notes and files](archaic/psalms/README.md).
 
 ## What this edition is
 
-- **Main text:** the BSB text, with restored verses in brackets. Existing BSB wording is unchanged; added verses appear only in brackets. The BSB New Testament follows a critical-text base. The main text is not replaced with Majority Text or Textus Receptus readings. For example, Philippians 4:13 keeps the BSB wording (“through Christ who gives me strength”); the footnote gives the critical reading (“in the One who gives me strength”) and the Majority Text and Textus Receptus reading (“in Christ who gives me strength”).
-- **Notes:** the BSB notes are generally retained. This edition adds, expands, replaces, or moves notes where needed to explain restored verses and major bracketed passages: Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and Luke 23:34a. They are the BSB’s selected notes, not a complete textual apparatus. Notes on restored verses keep the BSB witness labels and cross-references where possible.
-- **Restored verses:** sixteen single verses and Romans 14:24–26 (nineteen verses in all) are restored in dark-gray double brackets. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and the first sentence of Luke 23:34 are in the BSB and are also set in double brackets, with notes on the manuscripts. Luke 23:34a has a footnote only: the doubt concerns one sentence inside a longer verse, so a separate notice could imply that the whole verse is disputed.
-- **Navigation:** the contents links to the New Testament, each book, and each chapter. The PDF has bookmarks. Each footnote marker links to its note, and each note number links back to the verse.
-- **Introduction:** the two-page “About This Edition” section (PDF pages 2–3) explains the project, the source labels, and how to compare the readings.
+The main text is the BSB text, with restored verses in brackets. Existing BSB wording is unchanged; added verses appear only in brackets. The BSB New Testament follows a critical-text base, and this edition does not replace it with Majority Text or Textus Receptus readings. For example, Philippians 4:13 keeps the BSB wording (“through Christ who gives me strength”). The footnote gives the critical reading (“in the One who gives me strength”) and the Majority Text and Textus Receptus reading (“in Christ who gives me strength”).
+
+The BSB notes are the starting point. This edition adds, expands, replaces, or moves notes where restored verses and major bracketed passages need them: Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and Luke 23:34a. These are selected notes, not a complete textual apparatus. Notes on restored verses keep the BSB witness labels and cross-references where possible.
+
+Sixteen single verses and Romans 14:24–26 (nineteen verses in all) are restored in dark-gray double brackets. Their wording follows the BSB footnotes or the Majority Text, and each note says that the earliest manuscripts do not include the passage. Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, and the first sentence of Luke 23:34 are in the BSB and are also set in double brackets, with notes on the manuscripts. Luke 23:34a has a footnote only because the doubt concerns one sentence inside a longer verse; a separate notice could imply that the whole verse is disputed.
+
+The contents links to the New Testament, each book, and each chapter, and the PDF has bookmarks. Each footnote marker links to its note, and each note number links back to the verse. The two-page “About This Edition” section (PDF pages 2–3) explains the project, the source labels, and how to compare the readings.
 
 ### Textual traditions in this edition
 
-- **Critical text:** a modern reconstruction of the Greek New Testament from the earliest available manuscripts. The BSB New Testament follows this base. Modern critical editions cited in notes include Nestle-Aland (NA), the SBL Greek New Testament (SBL), Editio Critica Maior (ECM), Eberhard Nestle (NE), and Westcott and Hort (WH).
-- **Majority Text:** also called the Byzantine text. It is the Greek reading found in most surviving New Testament manuscripts. The BSB marks these readings **BYZ**. The **Majority Standard Bible (MSB)**, also called the **Majority Bible** (<https://majoritybible.com/>), is a public-domain English New Testament translated from the Robinson-Pierpont Byzantine Majority Text. It is a useful comparison for BYZ notes, but it is not the starting text or main text of this edition.
-- **Textus Receptus (TR):** the printed Greek New Testament behind the **King James Version (KJV)**. The BSB source key defines TR as Scrivener’s and Stephanus’s editions. Readers can compare TR notes with the KJV. The Majority Text and the Textus Receptus are close, but not identical. Neither the Majority Bible nor the KJV is the main text of this edition.
+The critical text is a modern reconstruction of the Greek New Testament from the earliest available manuscripts. The BSB New Testament follows this base. Modern critical editions cited in notes include Nestle-Aland (NA), the SBL Greek New Testament (SBL), Editio Critica Maior (ECM), Eberhard Nestle (NE), and Westcott and Hort (WH).
+
+The Majority Text, also called the Byzantine text, is the Greek reading found in most surviving New Testament manuscripts. The BSB marks these readings BYZ. The Majority Standard Bible (MSB), also called the Majority Bible (<https://majoritybible.com/>), is a public-domain English New Testament translated from the Robinson-Pierpont Byzantine Majority Text. It is a useful comparison for BYZ notes, but it is not the starting text or main text of this edition.
+
+The Textus Receptus (TR) is the printed Greek New Testament behind the King James Version (KJV). The BSB source key defines TR as Scrivener’s and Stephanus’s editions. Readers can compare TR notes with the KJV. The Majority Text and the Textus Receptus are close, but not identical. Neither the Majority Bible nor the KJV is the main text of this edition.
 
 The MSB files under `usfm/nt/msb/` are kept for reference and comparison. The printed New Testament proof does not set the MSB or the KJV as a parallel text.
 
@@ -31,10 +36,10 @@ The current New Testament proof is a 625-page PDF. It contains a title page, the
 
 GitHub Pages publishes the site from the `main` branch, `/docs` folder:
 
-- `docs/index.html` — landing page with download buttons and embedded PDF viewers for the New Testament proof and The Psalms in Thee and Thou prerelease
-- `docs/new-testament-proof.pdf` — published copy of the current New Testament proof
-- `docs/the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf` — published copy of The Psalms in Thee and Thou prerelease
-- `docs/.nojekyll` — tells GitHub Pages to serve the files as they are
+- `docs/index.html`: landing page with download buttons and embedded PDF viewers for the New Testament proof and The Psalms in Thee and Thou prerelease
+- `docs/new-testament-proof.pdf`: published copy of the current New Testament proof
+- `docs/the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf`: published copy of The Psalms in Thee and Thou prerelease
+- `docs/.nojekyll`: tells GitHub Pages to serve the files as they are
 
 The two PDF viewers sit side by side on wide screens and stack on narrow screens.
 
@@ -42,17 +47,19 @@ The landing page is at <https://stevenfarless.github.io/critical-text-bible/>.
 
 ## Prerelease: The Psalms in Thee and Thou
 
-The Psalms in Thee and Thou is a prerelease stylistic edition of the public-domain BSB Psalms in traditional second-person singular English, using thou, thee, thy, and thine. It is a stylistic adaptation, not a new translation from Hebrew and not the official BSB.
+The Psalms in Thee and Thou is a prerelease stylistic edition of the public-domain BSB Psalms. It uses thou, thee, thy, and thine in traditional second-person singular English. It is a stylistic adaptation, not a new translation from Hebrew and not the official BSB.
 
-**Thee and thou appear only in the Psalms.** The New Testament is not converted, and quotations of the Psalms in the New Testament keep the modern BSB wording.
+Thee and thou are used only in the Psalms. The New Testament is not converted, and quotations of the Psalms in the New Testament keep the modern BSB wording.
 
-The change is an English stylistic convention. Hebrew, the source language of the Psalms, and Greek, the source language of the New Testament, have no separate reverential second-person singular pronoun. This edition makes no claim about a reverential pronoun in those languages.
+The choice of thee and thou is an English stylistic convention. Neither Hebrew, the language of the Psalms, nor Greek, the language of the New Testament, has a separate reverential second-person singular pronoun.
 
-- **Rule:** Thee and thou are used only in designated poetic passages that directly address God or Christ. Pronouns and their matching verbs convert together (You → Thou or Thee; Your → Thy or Thine; Yours → Thine; Yourself → Thyself). Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase.
-- **Kept modern:** Human addressees, self-address, personified addressees, and uncertain addressees keep modern BSB forms. The 19 human-addressed pronouns are in Psalms 14:6; 22:23; 45:2, 5, 16; 50:19–21; 52:2–4; 69:32; 81:7; 82:6; 91:5, 8, 13; 115:11; and 128:3. Four REVIEW pronouns stay modern in Psalm 45:6–7 and Psalm 87:7.
-- **Scope for v0.1.0-alpha.1:** All 150 Psalms are in view. The body text has 1,498 capitalised pronoun candidates: 1,475 pronouns and 469 verbs convert; 19 human-addressed pronouns and 4 REVIEW pronouns stay modern. Headings, superscriptions, footnotes, and cross-references keep the modern BSB wording. No USFM marker is changed, and `usfm/PSA.usfm` is unchanged.
-- **Audit files:** Every candidate has a row in `archaic/psalms/decisions.tsv`; every conversion and REVIEW item is in `archaic/psalms/conversion-log.tsv`. Reviewed coordinated-verb fixes are in `archaic/psalms/verb-edits.tsv`.
-- **PDF:** 257 pages, with a title page, edition notice, 150 linked contents entries, and 151 bookmarks.
+Thee and thou are used only in designated poetic passages that directly address God or Christ. Pronouns and their matching verbs convert together: You becomes Thou or Thee; Your becomes Thy or Thine; Yours becomes Thine; Yourself becomes Thyself. Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase.
+
+Human addressees, self-address, personified addressees, and uncertain addressees keep modern BSB forms. The 19 human-addressed pronouns are in Psalms 14:6; 22:23; 45:2, 5, 16; 50:19–21; 52:2–4; 69:32; 81:7; 82:6; 91:5, 8, 13; 115:11; and 128:3. Four REVIEW pronouns stay modern in Psalm 45:6–7 and Psalm 87:7.
+
+This prerelease covers all 150 Psalms. The Psalm body has 1,498 capitalised second-person pronouns. The converter changes 1,475 pronouns and 469 matching verbs; 19 human-addressed pronouns and 4 REVIEW pronouns stay modern. Headings, superscriptions, footnotes, and cross-references keep the modern BSB wording. No USFM marker is changed, and `usfm/PSA.usfm` is unchanged.
+
+Every candidate has a row in `archaic/psalms/decisions.tsv`, and every conversion and REVIEW item is in `archaic/psalms/conversion-log.tsv`. Reviewed coordinated-verb fixes are in `archaic/psalms/verb-edits.tsv`. The PDF is 257 pages, with a title page, edition notice, 150 linked contents entries, and 151 bookmarks.
 
 Files: [prerelease notes](archaic/psalms/README.md), [converted USFM](archaic/psalms/PSA-archaic.usfm), [decision table](archaic/psalms/decisions.tsv), [conversion log](archaic/psalms/conversion-log.tsv), and [PDF](the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf).
 
@@ -74,7 +81,7 @@ build_nt.py                     full New Testament builder and link merger
 build.py                        Philippians and Psalm 1 proof builder
 build_full.py                   full 150-Psalms proof builder
 build_archaic.py                The Psalms in Thee and Thou prerelease PDF builder
-build/make_variant_previews.py  optional variant-preview showcase builder
+build/make_variant_previews.py  optional variant-preview page builder
 src/usfm.py                     small USFM parser
 src/archaic.py                  Psalms scanner, decision tool, and converter
 src/generate.py                 USFM to Typst content generator
@@ -131,7 +138,7 @@ python3 build_archaic.py
 # Parser tests (USFM marker handling and current BSB files)
 python3 -m unittest discover -s tests
 
-# Optional showcase pages for variant notes and bracketed verses
+# Optional preview pages for variant notes and bracketed verses
 mkdir -p build/bsb
 cp usfm/nt/bsb/*.usfm build/bsb/
 python3 build/make_variant_previews.py

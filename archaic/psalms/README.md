@@ -1,4 +1,4 @@
-# The Psalms in Thee and Thou — Prerelease v0.1.0-alpha.1
+# The Psalms in Thee and Thou: Prerelease v0.1.0-alpha.1
 
 A stylistic edition of the public-domain Berean Standard Bible (BSB) Psalms in traditional second-person singular English.
 
@@ -8,14 +8,19 @@ This is an independent edition. It is not a new translation from Hebrew, and it 
 
 ## Scope and rule
 
-Thee and thou appear only in the Psalms. This prerelease does not cover the New Testament. Quotations of the Psalms in the New Testament keep the modern BSB wording.
+Thee and thou are used only in the Psalms. This prerelease does not cover the New Testament. Quotations of the Psalms in the New Testament keep the modern BSB wording.
 
-Thee and thou are used only in designated poetic passages that directly address God or Christ. The change applies to capitalised second-person pronouns in the Psalm body and their matching verbs:
+Thee and thou are used only in designated poetic passages that directly address God or Christ. The change applies to capitalised second-person pronouns in the Psalm body and their matching verbs.
 
-- **You** (subject) becomes **Thou**; **You** (object) becomes **Thee**.
-- **Your** becomes **Thy**, or **Thine** before a vowel sound.
-- **Yours** becomes **Thine**; **Yourself** becomes **Thyself**.
-- Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase.
+| BSB | This edition |
+| --- | --- |
+| You (subject) | Thou |
+| You (object) | Thee |
+| Your | Thy, or Thine before a vowel sound |
+| Yours | Thine |
+| Yourself | Thyself |
+
+Divine pronouns take a capital letter, as in the BSB. Verbs stay lowercase.
 
 Modern forms stay when the addressee is a human, when the speaker addresses himself, when the addressee is personified, or when the addressee is uncertain.
 
@@ -41,12 +46,13 @@ The 19 capitalised pronouns kept modern in human-addressed verses are in:
 - Psalm 69:32; 81:7; 82:6
 - Psalm 91:5, 8, 13; 115:11; 128:3
 
-Direct address to Christ is converted in Psalm 2:7–9 and Psalm 110:1–5 (16 capitalised pronouns).
+The converter changes 16 capitalised pronouns in direct address to Christ, in Psalm 2:7–9 and Psalm 110:1–5.
 
 ### REVIEW items (kept modern)
 
-- **Psalm 45:6–7** — the royal addressee may be God, Christ, or the human king. The pronouns stay modern and each token is marked REVIEW in `decisions.tsv` and `conversion-log.tsv`.
-- **Psalm 87:7** — the addressee may be personified Zion or God. The pronoun stays modern and is marked REVIEW.
+In Psalm 45:6–7, the royal addressee may be God, Christ, or the human king. The pronouns stay modern, and each token is marked REVIEW in `decisions.tsv` and `conversion-log.tsv`.
+
+In Psalm 87:7, the addressee may be personified Zion or God. The pronoun stays modern and is marked REVIEW.
 
 ### Not converted in this prerelease
 
@@ -57,10 +63,10 @@ Direct address to Christ is converted in Psalm 2:7–9 and Psalm 110:1–5 (16 c
 
 ## Files
 
-- `PSA-archaic.usfm` — converted Psalms text; all 150 Psalms, all original markers, footnotes, and headings kept.
-- `decisions.tsv` — one row for each of the 1,498 capitalised pronoun candidates: id, reference, token, role, addressee, action (`convert`, `keep`, or `review`), and reason.
-- `verb-edits.tsv` — 21 reviewed extra verb edits for coordinated verbs and relative verbs that the primary rule does not reach (for example Psalm 21:2, 44:2, 80:5, 89:43, 145:16).
-- `conversion-log.tsv` — generated log of all 1,475 pronoun conversions, 469 verb conversions, and 4 REVIEW rows.
+- `PSA-archaic.usfm`: converted Psalms text; all 150 Psalms, all original markers, footnotes, and headings kept.
+- `decisions.tsv`: one row for each of the 1,498 capitalised pronoun candidates: id, reference, token, role, addressee, action (`convert`, `keep`, or `review`), and reason.
+- `verb-edits.tsv`: 21 reviewed extra verb edits for coordinated verbs and relative verbs that the primary rule does not reach (for example Psalm 21:2, 44:2, 80:5, 89:43, 145:16).
+- `conversion-log.tsv`: generated log of all 1,475 pronoun conversions, 469 verb conversions, and 4 REVIEW rows.
 
 ## Regenerate
 
@@ -76,7 +82,7 @@ python3 -m unittest tests.test_archaic -v
 
 `usfm/PSA.usfm` is the input and must stay unchanged. The converter checks that every candidate has a decision row, that every verb edit matches its source word, and that footnotes, markers, and non-body lines are preserved.
 
-## Release notes — v0.1.0-alpha.1 (December 24, 2026)
+## Release notes: v0.1.0-alpha.1 (December 24, 2026)
 
 First prerelease.
 
