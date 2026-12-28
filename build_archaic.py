@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build the prerelease PDF of The Archaic Psalms.
+"""Build the prerelease PDF of The Psalms in Thee and Thou.
 
     python3 build_archaic.py
 
 Inputs: archaic/psalms/PSA-archaic.usfm, fonts/, src/treveris.typ
-Output: the-archaic-psalms-v0.1.0-alpha.1.pdf (also copied to docs/ for GitHub Pages)
+Output: the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf (also copied to docs/ for GitHub Pages)
 """
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ from usfm import parse_usfm  # noqa: E402
 TYPST = ROOT / "bin" / "typst"
 FONTS = ROOT / "fonts"
 VERSION = "0.1.0-alpha.1"
-TITLE = "The Archaic Psalms"
+TITLE = "The Psalms in Thee and Thou"
 SOURCE = ROOT / "archaic" / "psalms" / "PSA-archaic.usfm"
-OUTPUT = ROOT / f"the-archaic-psalms-v{VERSION}.pdf"
+OUTPUT = ROOT / f"the-psalms-in-thee-and-thou-v{VERSION}.pdf"
 PDF_TITLE = f"{TITLE} — Prerelease v{VERSION}"
 DOCS = ROOT / "docs"
 
@@ -35,7 +35,7 @@ def front_matter() -> str:
         "#v(42mm)",
         "#block(above: 0pt, below: 0pt, width: 100%, {",
         "  set par(justify: false, spacing: 0pt, first-line-indent: 0pt)",
-        '  align(center, text(font: font-head, size: 20pt, fill: red, weight: "medium", tracking: 0.4pt, smallcaps("The Archaic Psalms")))',
+        '  align(center, text(font: font-head, size: 15pt, fill: red, weight: "medium", tracking: 0.3pt, smallcaps("The Psalms in Thee and Thou")))',
         "  v(3mm)",
         '  align(center, text(font: font-head, size: 11.5pt, fill: ink, style: "italic")[A stylistic edition of the Psalms in traditional English])',
         "  v(2.5mm)",
@@ -45,7 +45,7 @@ def front_matter() -> str:
         "  v(2mm)",
         f'  align(center, text(font: font-head, size: 9.5pt, fill: ink)[Version v{VERSION} · December 2026])',
         "  v(24mm)",
-        '  align(center, text(font: font-head, size: 8.5pt, fill: caption-gray)[Psalms only · Archaic address to God and Christ])',
+        '  align(center, text(font: font-head, size: 8.5pt, fill: caption-gray)[Psalms only · Thee and thou for God and Christ])',
         "})",
         "#pagebreak()",
         "#metadata((about: true))",
@@ -86,13 +86,13 @@ def front_matter() -> str:
         "This prerelease sets the 150 Psalms of the public-domain Berean Standard Bible (BSB) in traditional second-person singular English. It is a stylistic adaptation of the BSB Psalms, not a new translation from Hebrew and not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition."
     )
     para(
-        "Archaic forms appear only in the Psalms. This prerelease does not cover the New Testament. Quotations of the Psalms in the New Testament keep the modern BSB wording. Headings, superscriptions, footnotes, and cross-references keep the modern BSB wording too.",
+        "Thee and thou appear only in the Psalms. This prerelease does not cover the New Testament. Quotations of the Psalms in the New Testament keep the modern BSB wording. Headings, superscriptions, footnotes, and cross-references keep the modern BSB wording too.",
         gap=3.2,
     )
 
     heading("The rule")
     para(
-        "Archaic forms are used only in designated poetic passages that directly address God or Christ. The conversion applies to second-person pronouns and their matching verbs: You becomes Thou or Thee; Your becomes Thy or Thine; Yours becomes Thine; Yourself becomes Thyself. Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase."
+        "Thee and thou are used only in designated poetic passages that directly address God or Christ. The conversion applies to second-person pronouns and their matching verbs: You becomes Thou or Thee; Your becomes Thy or Thine; Yours becomes Thine; Yourself becomes Thyself. Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase."
     )
     para(
         "Modern forms stay when the addressee is a human, when the speaker addresses himself, when the addressee is personified, or when the addressee is uncertain. Of 1,498 capitalised second-person pronouns in the Psalm body, 1,475 are converted. Nineteen pronouns in human-addressed verses stay modern. Four pronouns in three debated verses stay modern and are logged as REVIEW items. In all, 469 verbs are converted. The other 48 Psalms have no approved conversion in the body and keep the BSB wording.",
@@ -160,7 +160,7 @@ def front_matter() -> str:
         "})",
         "#pagebreak()",
         "#metadata((opening: true, body: true))",
-        "#heading(level: 1, outlined: true, bookmarked: true)[The Archaic Psalms]",
+        "#heading(level: 1, outlined: true, bookmarked: true)[The Psalms in Thee and Thou]",
     ])
     return "\n".join(lines) + "\n"
 
@@ -186,7 +186,7 @@ def make_source() -> Path:
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
     parsed = parse_usfm(SOURCE)
-    content = add_chapter_marks(generate_content(parsed, display_title=TITLE))
+    content = add_chapter_marks(generate_content(parsed, display_title=TITLE, title_size=19))
     (build / "archaic-psalms-content.typ").write_text(
         '#import "../src/treveris.typ": *\n' + content, encoding="utf-8"
     )

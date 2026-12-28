@@ -379,11 +379,11 @@
 #let bracketclose() = text(fill: bracket-gray, "]]")
 
 // ---------- Title and headings ----------
-#let book-title(body) = block(above: 0pt, below: 14pt, width: 100%, sticky: true, {
+#let book-title(body, size: 25pt) = block(above: 0pt, below: 14pt, width: 100%, sticky: true, {
   set par(justify: false, spacing: 0pt, first-line-indent: 0pt)
   align(center, text(
     font: font-head,
-    size: 25pt,
+    size: size,
     fill: red,
     weight: "medium",
     tracking: 0.5pt,

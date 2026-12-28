@@ -1,16 +1,16 @@
-# The Archaic Psalms — Prerelease v0.1.0-alpha.1
+# The Psalms in Thee and Thou — Prerelease v0.1.0-alpha.1
 
 A stylistic edition of the public-domain Berean Standard Bible (BSB) Psalms in traditional second-person singular English.
 
-**Download:** [the-archaic-psalms-v0.1.0-alpha.1.pdf](../../the-archaic-psalms-v0.1.0-alpha.1.pdf) (257 pages)
+**Download:** [the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf](../../the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf) (257 pages)
 
 This is an independent edition. It is not a new translation from Hebrew, and it is not the official BSB. In keeping with the BSB publishers’ request, the Berean name is used only to credit the source text, not as the name of this edition.
 
 ## Scope and rule
 
-Archaic forms appear only in the Psalms. This prerelease does not cover the New Testament. Quotations of the Psalms in the New Testament keep the modern BSB wording.
+Thee and thou appear only in the Psalms. This prerelease does not cover the New Testament. Quotations of the Psalms in the New Testament keep the modern BSB wording.
 
-Archaic forms are used only in designated poetic passages that directly address God or Christ. The change applies to capitalised second-person pronouns in the Psalm body and their matching verbs:
+Thee and thou are used only in designated poetic passages that directly address God or Christ. The change applies to capitalised second-person pronouns in the Psalm body and their matching verbs:
 
 - **You** (subject) becomes **Thou**; **You** (object) becomes **Thee**.
 - **Your** becomes **Thy**, or **Thine** before a vowel sound.

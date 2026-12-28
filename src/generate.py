@@ -269,6 +269,7 @@ def line_markup(ev, chap=None):
 
 
 def generate_content(book: dict, *, display_title: str | None = None,
+                     title_size: float | None = None,
                      pagebreak_before_chapters=None, shift_counts=None,
                      inline_verses=None,
                      book_key: str | None = None, book_idx: int = 0,
@@ -279,7 +280,10 @@ def generate_content(book: dict, *, display_title: str | None = None,
     INLINE_ACTIVE[0] = set(inline_verses or ())
     LABEL_LOG[0] = label_log
     title = display_title or book["title"]
-    lines = [f"#book-title[{esc(title)}]"]
+    if title_size is None:
+        lines = [f"#book-title[{esc(title)}]"]
+    else:
+        lines = [f"#book-title(size: {title_size}pt)[{esc(title)}]"]
     # None means every chapter after the first starts on a new page.  Pass a
     # set of chapter numbers to limit the page breaks to those chapters.
     # The chapter-per-page policy is retained by decision on issue #2; short

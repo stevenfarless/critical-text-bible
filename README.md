@@ -7,7 +7,7 @@ This is an independent edition. It is not the official BSB, and it is not a new 
 **Read or download:** <https://stevenfarless.github.io/critical-text-bible/>  
 **Direct PDF:** <https://stevenfarless.github.io/critical-text-bible/new-testament-proof.pdf>
 
-**Prerelease — The Archaic Psalms:** [the-archaic-psalms-v0.1.0-alpha.1.pdf](the-archaic-psalms-v0.1.0-alpha.1.pdf) · [notes and files](archaic/psalms/README.md)
+**Prerelease — The Psalms in Thee and Thou:** [the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf](the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf) · [notes and files](archaic/psalms/README.md)
 
 ## What this edition is
 
@@ -31,30 +31,30 @@ The current New Testament proof is a 625-page PDF. It contains a title page, the
 
 GitHub Pages publishes the site from the `main` branch, `/docs` folder:
 
-- `docs/index.html` — landing page with download buttons and embedded PDF viewers for the New Testament proof and The Archaic Psalms prerelease
+- `docs/index.html` — landing page with download buttons and embedded PDF viewers for the New Testament proof and The Psalms in Thee and Thou prerelease
 - `docs/new-testament-proof.pdf` — published copy of the current New Testament proof
-- `docs/the-archaic-psalms-v0.1.0-alpha.1.pdf` — published copy of The Archaic Psalms prerelease
+- `docs/the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf` — published copy of The Psalms in Thee and Thou prerelease
 - `docs/.nojekyll` — tells GitHub Pages to serve the files as they are
 
 The two PDF viewers sit side by side on wide screens and stack on narrow screens.
 
 The landing page is at <https://stevenfarless.github.io/critical-text-bible/>.
 
-## Prerelease: The Archaic Psalms
+## Prerelease: The Psalms in Thee and Thou
 
-The Archaic Psalms is a prerelease stylistic edition of the public-domain BSB Psalms in traditional second-person singular English, using thou, thee, thy, and thine. It is a stylistic adaptation, not a new translation from Hebrew and not the official BSB.
+The Psalms in Thee and Thou is a prerelease stylistic edition of the public-domain BSB Psalms in traditional second-person singular English, using thou, thee, thy, and thine. It is a stylistic adaptation, not a new translation from Hebrew and not the official BSB.
 
-**Archaic forms appear only in the Psalms.** The New Testament is not converted, and quotations of the Psalms in the New Testament keep the modern BSB wording.
+**Thee and thou appear only in the Psalms.** The New Testament is not converted, and quotations of the Psalms in the New Testament keep the modern BSB wording.
 
 The change is an English stylistic convention. Hebrew, the source language of the Psalms, and Greek, the source language of the New Testament, have no separate reverential second-person singular pronoun. This edition makes no claim about a reverential pronoun in those languages.
 
-- **Rule:** Archaic forms are used only in designated poetic passages that directly address God or Christ. Pronouns and their matching verbs convert together (You → Thou or Thee; Your → Thy or Thine; Yours → Thine; Yourself → Thyself). Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase.
+- **Rule:** Thee and thou are used only in designated poetic passages that directly address God or Christ. Pronouns and their matching verbs convert together (You → Thou or Thee; Your → Thy or Thine; Yours → Thine; Yourself → Thyself). Divine pronouns take a capital letter, as in the BSB; verbs stay lowercase.
 - **Kept modern:** Human addressees, self-address, personified addressees, and uncertain addressees keep modern BSB forms. The 19 human-addressed pronouns are in Psalms 14:6; 22:23; 45:2, 5, 16; 50:19–21; 52:2–4; 69:32; 81:7; 82:6; 91:5, 8, 13; 115:11; and 128:3. Four REVIEW pronouns stay modern in Psalm 45:6–7 and Psalm 87:7.
 - **Scope for v0.1.0-alpha.1:** All 150 Psalms are in view. The body text has 1,498 capitalised pronoun candidates: 1,475 pronouns and 469 verbs convert; 19 human-addressed pronouns and 4 REVIEW pronouns stay modern. Headings, superscriptions, footnotes, and cross-references keep the modern BSB wording. No USFM marker is changed, and `usfm/PSA.usfm` is unchanged.
 - **Audit files:** Every candidate has a row in `archaic/psalms/decisions.tsv`; every conversion and REVIEW item is in `archaic/psalms/conversion-log.tsv`. Reviewed coordinated-verb fixes are in `archaic/psalms/verb-edits.tsv`.
 - **PDF:** 257 pages, with a title page, edition notice, 150 linked contents entries, and 151 bookmarks.
 
-Files: [prerelease notes](archaic/psalms/README.md), [converted USFM](archaic/psalms/PSA-archaic.usfm), [decision table](archaic/psalms/decisions.tsv), [conversion log](archaic/psalms/conversion-log.tsv), and [PDF](the-archaic-psalms-v0.1.0-alpha.1.pdf).
+Files: [prerelease notes](archaic/psalms/README.md), [converted USFM](archaic/psalms/PSA-archaic.usfm), [decision table](archaic/psalms/decisions.tsv), [conversion log](archaic/psalms/conversion-log.tsv), and [PDF](the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf).
 
 ## Layout and typography
 
@@ -73,10 +73,10 @@ Files: [prerelease notes](archaic/psalms/README.md), [converted USFM](archaic/ps
 build_nt.py                     full New Testament builder and link merger
 build.py                        Philippians and Psalm 1 proof builder
 build_full.py                   full 150-Psalms proof builder
-build_archaic.py                The Archaic Psalms prerelease PDF builder
+build_archaic.py                The Psalms in Thee and Thou prerelease PDF builder
 build/make_variant_previews.py  optional variant-preview showcase builder
 src/usfm.py                     small USFM parser
-src/archaic.py                  Archaic Psalms scanner, decision tool, and converter
+src/archaic.py                  Psalms scanner, decision tool, and converter
 src/generate.py                 USFM to Typst content generator
 src/treveris.typ                page, type, heading, footnote, and drop-cap styles
 src/droplet/                    vendored drop-cap layout code (MIT; see LICENSE)
@@ -84,15 +84,15 @@ usfm/nt/bsb/                    27 Berean Standard Bible New Testament USFM book
 usfm/nt/msb/                    27 Majority Standard Bible New Testament books (reference)
 usfm/PHP.usfm                   Philippians proof source
 usfm/PSA.usfm                   Psalms proof source (unchanged)
-archaic/psalms/                 Archaic Psalms USFM, decisions, verb edits, conversion log, notes
-tests/test_archaic.py           Archaic Psalms preservation and conversion tests
+archaic/psalms/                 Psalms in Thee and Thou USFM, decisions, verb edits, conversion log, notes
+tests/test_archaic.py           Psalms in Thee and Thou preservation and conversion tests
 fonts/                          fonts used by the Typst build
 docs/                           GitHub Pages landing page and published PDFs
 new-testament-proof.pdf         full New Testament proof
 philippians-treveris-proof.pdf  Philippians layout proof
 psalm1-proof.pdf                Psalm 1 and Psalm 3 feature proof
 psalms-full-proof.pdf           full Psalms layout proof
-the-archaic-psalms-v0.1.0-alpha.1.pdf  The Archaic Psalms prerelease
+the-psalms-in-thee-and-thou-v0.1.0-alpha.1.pdf  The Psalms in Thee and Thou prerelease
 ```
 
 `bin/`, `build/`, `preview/`, and Python cache files are ignored by git. `build/` holds generated intermediate files plus the tracked helper script `build/make_variant_previews.py`. `preview/` holds generated PNG and PDF previews. `bin/` holds the local Typst binary needed by the build scripts.
@@ -120,7 +120,7 @@ python3 build.py --preview        # also render PNG pages into preview/
 python3 build_full.py
 python3 build_full.py --preview   # also render PNG pages into preview/psalms-full/
 
-# The Archaic Psalms prerelease PDF: writes the PDF and copies it to docs/ for GitHub Pages
+# The Psalms in Thee and Thou prerelease PDF: writes the PDF and copies it to docs/ for GitHub Pages
 python3 build_archaic.py
 
 # Rebuild the converted text and its audit files, then the PDF

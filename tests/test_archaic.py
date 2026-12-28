@@ -1,4 +1,4 @@
-"""Focused tests for The Archaic Psalms prerelease."""
+"""Focused tests for The Psalms in Thee and Thou prerelease."""
 from __future__ import annotations
 
 import csv

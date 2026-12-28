@@ -1,4 +1,4 @@
-"""Build the Archaic Psalms text from the public-domain BSB Psalms.
+"""Build The Psalms in Thee and Thou text from the public-domain BSB Psalms.
 
 The converter changes only approved second-person pronouns and their matching
 verbs in body text.  USFM markers, footnotes, headings, superscriptions, and
